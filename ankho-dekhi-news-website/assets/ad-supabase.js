@@ -1,0 +1,53 @@
+/* Supabase adapter. When AD_CONFIG is filled it replaces the localStorage repositories with Supabase tables,
+   keeping the same synchronous API the UI uses (rows are cached in memory, writes sync to Supabase). */
+(()=>{
+const AD=window.AD,C=window.AD_CONFIG;if(!AD)return;AD.mode='local';
+if(!C||!C.url||!C.anonKey){AD.ready=Promise.resolve();return}
+const T={team:'team_members',videos:'videos',series:'series',news:'news_articles'},cache={team:[],videos:[],series:[],news:[]},extra={slides:[],sections:[],settings:[]};let cats=[];
+const fail=e=>{console.error(e);AD.onError&&AD.onError('Server error: '+(e.message||e))};
+const lib=()=>new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the Supabase library'));document.head.append(s)});
+const load=async()=>{
+  for(const k in T){try{const {data,error}=await AD.sb.from(T[k]).select('data');if(error)throw error;cache[k]=data.map(r=>r.data)}catch(e){fail(new Error('Could not load '+T[k]+': '+(e.message||e)+' (did you run the SQL migrations?)'))}}
+  const c=await AD.sb.from('categories').select('name').order('name');if(!c.error&&c.data.length)cats=c.data.map(r=>r.name);
+  for(const [kind,table,decode] of [
+    ['slides','homepage_slides',r=>({...r,newsId:r.news_id})],
+    ['sections','homepage_sections',r=>({id:r.key,key:r.key,visible:r.visible,position:r.position})],
+    ['settings','site_settings',r=>({id:r.key,key:r.key,value:r.value})]
+  ]){const {data,error}=await AD.sb.from(table).select('*');if(error){fail(new Error('Could not load '+table+': '+error.message));continue}extra[kind]=data.map(decode)}};
+const entityRepo=(kind,table,key,toRow)=>({
+  list:()=>extra[kind].slice(),
+  get(id){return extra[kind].find(x=>x.id===id)},
+  upsert(o){const i=extra[kind].findIndex(x=>x.id===o.id);i<0?extra[kind].push(o):extra[kind][i]=o;AD.sb.from(table).upsert(toRow(o)).then(({error})=>error&&fail(error));return true},
+  remove(id){extra[kind]=extra[kind].filter(x=>x.id!==id);AD.sb.from(table).delete().eq(key,id).then(({error})=>error&&fail(error));return true},
+  saveAll(a){const old=new Map(extra[kind].map(x=>[x.id,JSON.stringify(x)])),ids=new Set(a.map(x=>x.id));const ch=a.filter(x=>old.get(x.id)!==JSON.stringify(x)).map(toRow),gone=[...old.keys()].filter(i=>!ids.has(i));extra[kind]=a;
+    if(ch.length)AD.sb.from(table).upsert(ch).then(({error})=>error&&fail(error));
+    if(gone.length)AD.sb.from(table).delete().in(key,gone).then(({error})=>error&&fail(error));return true}});
+const repo=k=>({
+  list:()=>cache[k].slice(),
+  get(id){return cache[k].find(x=>x.id===id)},
+  upsert(o){const i=cache[k].findIndex(x=>x.id===o.id);i<0?cache[k].push(o):cache[k][i]=o;AD.sb.from(T[k]).upsert({id:o.id,data:o}).then(({error})=>error&&fail(error));return true},
+  remove(id){cache[k]=cache[k].filter(x=>x.id!==id);AD.sb.from(T[k]).delete().eq('id',id).then(({error})=>error&&fail(error));return true},
+  saveAll(a){const old=new Map(cache[k].map(x=>[x.id,JSON.stringify(x)])),ids=new Set(a.map(x=>x.id));
+    const ch=a.filter(x=>old.get(x.id)!==JSON.stringify(x)).map(x=>({id:x.id,data:x})),gone=[...old.keys()].filter(i=>!ids.has(i));cache[k]=a;
+    if(ch.length)AD.sb.from(T[k]).upsert(ch).then(({error})=>error&&fail(error));
+    if(gone.length)AD.sb.from(T[k]).delete().in('id',gone).then(({error})=>error&&fail(error));return true}});
+AD.ready=(async()=>{
+  await lib();AD.sb=window.supabase.createClient(C.url,C.anonKey);
+  Object.assign(AD,{mode:'supabase',team:repo('team'),videos:repo('videos'),series:repo('series'),news:repo('news'),
+    homepage:{
+      slides:entityRepo('slides','homepage_slides','id',o=>({id:o.id,title:o.title,link:o.link,image:o.image,news_id:o.newsId||null,position:o.position,enabled:o.enabled})),
+      sections:entityRepo('sections','homepage_sections','key',o=>({key:o.key||o.id,visible:o.visible,position:o.position}))
+    },
+    settings:entityRepo('settings','site_settings','key',o=>({key:o.key||o.id,value:o.value})),
+    cats:{list:()=>cats.length?cats:AD.cats.list(),add(n){if(!cats.includes(n))cats.push(n);AD.sb.from('categories').upsert({name:n}).then(({error})=>error&&fail(error));return true}},
+    hasTeam:()=>cache.team.length>0,
+    teamPublic(){return cache.team.length?cache.team.filter(m=>m.active).sort((x,y)=>(+!!y.is_owner)-(+!!x.is_owner)||x.position-y.position):null},
+    reload:load,
+    async fetchOEmbed(canonical){const id=AD.parseYouTube(canonical).id;
+      const {data,error}=await AD.sb.functions.invoke('youtube-metadata',{body:{videoId:id}});
+      if(error)throw Object.assign(new Error('network'),{code:'network'});if(data.code)throw Object.assign(new Error(data.error),{code:data.code});return data},
+    async playlistItems(listId){const {data,error}=await AD.sb.functions.invoke('youtube-metadata',{body:{playlistId:listId}});
+      if(error)throw new Error('Could not reach the server function.');if(data.error)throw new Error(data.error);return data.items}});
+  try{await load()}catch(e){fail(e)}
+})().catch(e=>{AD.mode='local';fail(e)});
+})();

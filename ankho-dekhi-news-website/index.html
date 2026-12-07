@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+
+<html lang="hi">
+<head><link rel="icon" type="image/svg+xml" href="favicon.svg"/>
+<meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta content="#111827" name="theme-color"/>
+<meta content="Ankho Dekhi — खबरें जो मायने रखती हैं।" name="description"/>
+<title>Ankho Dekhi | Picture of Reality</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&amp;family=Inter:wght@400;600;700;800;900&amp;display=swap" rel="stylesheet"/>
+<link href="styles.css" rel="stylesheet"/>
+</head>
+<body>
+<div class="top"><div class="wrap topin"><span id="date"></span><span>सच • संदर्भ • ज़रूरी सवाल</span><a href="https://youtube.com/@ankhodekhi" target="_blank">▶ YouTube पर देखें</a></div></div>
+<header><div class="wrap head">
+<button class="hamb" id="hamb">☰</button>
+<a class="brand" href="#"><img src="assets/ankho-dekhi-logo.jpg"/><span><b>ANKHO DEKHI</b><small>PICTURE OF REALITY</small></span></a><div class="brand-slogan"><strong>आँखों देखी — सच्चाई की तस्वीर</strong><span>PICTURE OF REALITY</span></div>
+<div class="actions"><button id="searchBtn">⌕ <span>खोजें</span></button><a class="redbtn" href="https://youtube.com/@ankhodekhi?sub_confirmation=1" target="_blank">Subscribe ↗</a></div>
+</div><nav id="nav"><div class="wrap navin">
+<a class="selected" href="index.html">होम</a><a href="latest.html">ताज़ा खबरें</a><a href="bihar.html">बिहार</a><a href="india.html">देश</a><a href="world.html">दुनिया</a><a href="politics.html">राजनीति</a><a href="business.html">बिज़नेस</a><a href="sports.html">खेल</a><a href="entertainment.html">मनोरंजन</a><a href="videos.html">वीडियो</a><a href="about.html">हमारे बारे में</a><a href="team.html">हमारी टीम</a>
+</div></nav><div class="search wrap" id="search"><input placeholder="खबर खोजें…"/></div></header>
+<main class="wrap" id="home">
+<div class="ticker" data-home-section="ticker"><b>BREAKING</b><div aria-live="polite">अभी कोई ब्रेकिंग खबर नहीं है।</div><strong>LIVE UPDATES</strong></div>
+<section class="home-banner" aria-label="Ankho Dekhi featured stories" data-slider data-home-section="slider">
+<div class="banner-slides">
+  <a class="banner-slide is-active" href="latest.html" aria-label="पहली विशेष खबर"><img src="assets/homepage-slide-1.jpg" alt="बेंजामिन नेतन्याहू और इजरायल से जुड़ी विशेष खबर"/></a>
+  <a class="banner-slide" href="latest.html" aria-label="दूसरी विशेष खबर"><img src="assets/homepage-slide-2.jpg" alt="सरहदों की सीमा से संसद तक — सच्चाई की तस्वीर"/></a>
+  <a class="banner-slide" href="latest.html" aria-label="तीसरी विशेष खबर"><img src="assets/homepage-slide-3.jpg" alt="देश की राजनीति और संसद से जुड़ी विशेष खबर"/></a>
+  <a class="banner-slide" href="latest.html" aria-label="आँखों देखी की मूल विशेष तस्वीर"><img src="assets/ankho-dekhi-home-banner.jpg" alt="आँखों देखी — सरहदों की सीमा से संसद तक"/></a>
+</div>
+<button class="banner-arrow prev" type="button" aria-label="पिछली स्लाइड">‹</button>
+<button class="banner-arrow next" type="button" aria-label="अगली स्लाइड">›</button>
+<div class="banner-dots" aria-label="स्लाइड चुनें"><button class="is-active" type="button" aria-label="स्लाइड 1"></button><button type="button" aria-label="स्लाइड 2"></button><button type="button" aria-label="स्लाइड 3"></button><button type="button" aria-label="स्लाइड 4"></button></div>
+</section>
+<section class="block" id="homeHeadlines" data-home-section="headlines"><div class="secttitle"><div><label>TOP STORIES</label><h2>मुख्य खबरें</h2></div><a href="latest.html">सभी खबरें ↗</a></div><div data-news-feed="headlines" data-limit="3" aria-live="polite"><p class="vempty">प्रकाशित खबरें यहाँ दिखाई देंगी।</p></div></section>
+<section class="block" id="latest" data-home-section="latest"><div class="secttitle"><div><label>STAY INFORMED</label><h2>ताज़ा खबरें</h2></div><a href="latest.html">और खबरें ↗</a></div><div data-news-feed="cards" data-limit="6" aria-live="polite"><p class="vempty">प्रकाशित खबरें यहाँ दिखाई देंगी।</p></div></section>
+<section class="block" id="videos" data-home-section="videos"><div class="secttitle"><div><label>WATCH &amp; KNOW</label><h2>वीडियो न्यूज़</h2></div><a href="videos.html">सभी वीडियो ↗</a></div><section id="vroot" data-vpage="home" aria-live="polite"><p class="vempty">प्रकाशित वीडियो यहाँ दिखाई देंगे।</p></section></section>
+<section class="categories" data-home-section="categories">
+<a href="bihar.html" id="bihar"><b>बिहार</b><small>राज्य की खबरें ↗</small></a><a href="india.html" id="india"><b>देश</b><small>राष्ट्रीय खबरें ↗</small></a><a href="world.html" id="world"><b>दुनिया</b><small>अंतरराष्ट्रीय ↗</small></a><a href="politics.html" id="politics"><b>राजनीति</b><small>सियासी खबरें ↗</small></a><a href="business.html" id="business"><b>बिज़नेस</b><small>कारोबार ↗</small></a><a href="sports.html" id="sports"><b>खेल</b><small>खेल खबरें ↗</small></a><a href="entertainment.html" id="entertainment"><b>मनोरंजन</b><small>मनोरंजन खबरें ↗</small></a>
+</section>
+<section class="team-showcase block" id="our-team" data-home-section="team" aria-label="आँखों देखी की टीम">
+  <div class="secttitle"><div><label>MEET OUR TEAM</label><h2>OUR TEAM</h2><p class="team-showcase-subtitle">आँखों देखी के साथ खबरों की दुनिया में जुड़े हमारे साथी</p></div><a href="team.html">पूरी टीम देखें ↗</a></div>
+  <section class="about owner-feature" id="homeOwner" aria-label="आँखों देखी के संस्थापक">
+    <img class="home-founder-photo" id="homeOwnerPhoto" src="assets/channel-portrait.jpg" alt="Er. Quosar Alam"/>
+    <div><label>ANKHO DEKHI के संस्थापक</label><h2 id="homeOwnerName">Er. Quosar Alam</h2><p id="homeOwnerRole">Founder / Owner — Ankho Dekhi</p><a class="redbtn" href="team.html">हमारी टीम में देखें ↗</a></div>
+  </section>
+  <div class="team-carousel" data-team-carousel>
+    <button class="team-arrow team-prev" type="button" aria-label="पिछले टीम सदस्य">‹</button>
+    <div class="team-viewport"><div class="team-track" id="homeTeamTrack" aria-live="polite">
+      <article class="team-person-card"><img src="assets/avinash-singh-rajput.jpg" alt="Avinash Singh Rajput"/><div class="team-person-info"><span>C.E.O • ANKHO DEKHI</span><h3>Avinash Singh Rajput</h3><p>आँखों देखी के नेतृत्व और टीम समन्वय की जिम्मेदारी निभाते हुए, मंच की पत्रकारिता को विश्वसनीय, स्पष्ट और पाठकों से जुड़ा बनाए रखने की दिशा में काम करते हैं।</p></div></article>
+      <article class="team-person-card"><img src="assets/jaweed-khan.jpg" alt="Jaweed Khan"/><div class="team-person-info"><span>SOUTH INDIA REPORTER • ANKHO DEKHI</span><h3>Jaweed Khan</h3><p>दक्षिण भारत से जुड़ी खबरों और ज़मीनी आवाज़ों को सामने लाने पर ध्यान देते हैं, ताकि क्षेत्र की अहम बातें दर्शकों और पाठकों तक पहुँच सकें।</p></div></article>
+      <article class="team-person-card"><img src="assets/md-hafiz.jpg" alt="Md Hafiz"/><div class="team-person-info"><span>PURNIA PARMANDAL REPORTER (SEEMANCHAL REPORTER)</span><h3>Md Hafiz</h3><p>पूर्णिया प्रमंडल और सीमांचल क्षेत्र से स्थानीय मुद्दों, जनसरोकारों और ज़मीनी खबरों की रिपोर्टिंग पर ध्यान देते हैं। उनका उद्देश्य क्षेत्र की अहम आवाज़ों और घटनाओं को आँखों देखी के पाठकों तक स्पष्टता और जिम्मेदारी के साथ पहुँचाना है।</p></div></article>
+    </div></div>
+    <button class="team-arrow team-next" type="button" aria-label="अगले टीम सदस्य">›</button>
+  </div>
+  <div class="team-carousel-dots" id="homeTeamDots" aria-label="टीम सदस्य चुनें"><button class="is-active" type="button" aria-label="टीम सदस्य 1"></button><button type="button" aria-label="टीम सदस्य 2"></button></div>
+</section>
+</main>
+<footer><div class="wrap foot"><div class="footbrand"><img src="assets/ankho-dekhi-logo.jpg"/><b>ANKHO DEKHI</b><small>PICTURE OF REALITY</small><p>आँखों देखी — सच्चाई की तस्वीर</p></div><div><h4>सेक्शन</h4><a href="latest.html">ताज़ा खबरें</a><a href="bihar.html">बिहार</a><a href="india.html">देश</a><a href="world.html">दुनिया</a></div><div><h4>हमसे जुड़ें</h4><a href="https://youtube.com/@ankhodekhi" target="_blank">YouTube चैनल</a><a href="about.html">About Us</a>
+<div aria-label="Ankho Dekhi social media" class="social-links">
+<a class="social-link youtube" href="https://youtube.com/@ankhodekhi" rel="noopener" target="_blank">▶ <span>YouTube</span></a>
+<a class="social-link x-social" href="https://x.com/AnkhoDekhi" rel="noopener" target="_blank">𝕏 <span>X / Twitter</span></a>
+<a class="social-link facebook" href="https://www.facebook.com/AnkhoDekh02" rel="noopener" target="_blank">f <span>Facebook</span></a>
+</div>
+</div><div><h4>खबरों से जुड़े रहिए</h4><p>लेटेस्ट वीडियो और अपडेट के लिए चैनल को सब्सक्राइब करें।</p><a class="redbtn" href="https://youtube.com/@ankhodekhi?sub_confirmation=1" target="_blank">SUBSCRIBE ↗</a></div></div><div class="copyright"><div class="wrap"><span>© <span id="year"></span> Ankho Dekhi</span></div></div></footer>
+<script src="assets/ad-data.js"></script><script src="assets/ad-config.js"></script><script src="assets/ad-supabase.js"></script><script src="script.js"></script><script src="assets/ad-news-public.js"></script><script src="assets/ad-videos-public.js"></script></body></html>

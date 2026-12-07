@@ -1,0 +1,29 @@
+{
+  "team": [
+    {
+      "name": "Er. Quosar Alam",
+      "role": "Founder / Owner — Ankho Dekhi",
+      "bio": "",
+      "photo": "assets/channel-portrait.jpg",
+      "is_owner": true
+    },
+    {
+      "name": "Avinash Singh Rajput",
+      "role": "C.E.O • ANKHO DEKHI",
+      "bio": "आँखों देखी के नेतृत्व और टीम समन्वय की जिम्मेदारी निभाते हुए, मंच की पत्रकारिता को विश्वसनीय, स्पष्ट और पाठकों से जुड़ा बनाए रखने की दिशा में काम करते हैं।",
+      "photo": "assets/avinash-singh-rajput.jpg"
+    },
+    {
+      "name": "Jaweed Khan",
+      "role": "SOUTH INDIA REPORTER • ANKHO DEKHI",
+      "bio": "दक्षिण भारत से जुड़ी खबरों और ज़मीनी आवाज़ों को सामने लाने पर ध्यान देते हैं, ताकि क्षेत्र की अहम बातें दर्शकों और पाठकों तक पहुँच सकें।",
+      "photo": "assets/jaweed-khan.jpg"
+    },
+    {
+      "name": "Md Hafiz",
+      "role": "PURNIA PARMANDAL REPORTER (SEEMANCHAL REPORTER)",
+      "bio": "पूर्णिया प्रमंडल और सीमांचल क्षेत्र से स्थानीय मुद्दों, जनसरोकारों और ज़मीनी खबरों की रिपोर्टिंग पर ध्यान देते हैं। उनका उद्देश्य क्षेत्र की अहम आवाज़ों और घटनाओं को आँखों देखी के पाठकों तक स्पष्टता और जिम्मेदारी के साथ पहुँचाना है।",
+      "photo": "assets/md-hafiz.jpg"
+    }
+  ]
+}

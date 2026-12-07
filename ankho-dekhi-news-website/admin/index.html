@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><link rel="icon" type="image/svg+xml" href="../favicon.svg"/><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<meta name="robots" content="noindex,nofollow"/><title>Admin | Ankho Dekhi</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind:wght@400;500;600;700&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<link href="assets/admin.css" rel="stylesheet"/></head>
+<body>
+<div id="login" class="login" hidden><form id="loginForm" class="login-card">
+  <img src="../assets/ankho-dekhi-logo.jpg" alt="Ankho Dekhi"/><h1>Admin sign-in</h1>
+  <p class="warn" id="localWarn">Local prototype. There is no password check and no server session yet: this only chooses which role's screens you preview. Real sign-in needs the backend.</p>
+  <div id="rolePick"><label for="roleSel">Preview as</label>
+  <select id="roleSel"><option value="SUPER_ADMIN">Super Admin / CEO</option><option value="EDITOR">Editor</option><option value="REPORTER">Reporter</option></select></div>
+  <div id="cred" hidden><label for="em">Email</label><input id="em" type="email" autocomplete="username"/><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"/><button id="forgot" class="btn ghost" type="button">Forgot password</button></div><div id="loginErr" class="err" role="alert"></div>
+  <button class="btn red" type="submit">Open admin panel</button></form></div>
+<div id="app" class="app" hidden>
+  <aside id="side" class="side"><div class="sbrand"><img src="../assets/ankho-dekhi-logo.jpg" alt=""/><b>ANKHO DEKHI<small>Admin</small></b></div><nav id="menu" aria-label="Admin"></nav></aside>
+  <div class="main"><header class="bar"><button id="menuBtn" class="btn ghost menubtn" aria-label="Open menu">☰</button>
+    <input id="gsearch" type="search" placeholder="Search videos, series, team…" aria-label="Search admin"/>
+    <span id="roleTag" class="pill"></span><a class="btn ghost" href="../index.html" target="_blank" rel="noopener">View site</a><button id="logout" class="btn ghost">Sign out</button></header>
+    <div class="banner" id="banner">LOCAL PROTOTYPE: data is saved only in this browser (localStorage). Nothing is sent to a server.</div>
+    <main id="view" tabindex="-1"></main></div></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="../assets/ad-data.js"></script><script src="../assets/ad-config.js"></script><script src="../assets/ad-supabase.js"></script><script src="assets/admin.js"></script></body></html>
