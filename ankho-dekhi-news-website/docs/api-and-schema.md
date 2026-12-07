@@ -16,7 +16,9 @@ Status: **Supabase adapter, news, homepage and social-link settings are implemen
 
 ## REST API and Supabase
 
-The current app uses Supabase Auth, PostgREST, RLS, Storage, and the `youtube-metadata` Edge Function rather than the proposed `/api/v1` routes below. Run migrations `001_init.sql` through `005_site_settings.sql` in order. Homepage slides and sections are public-read under enabled/visible filters and writable by Super Admin/Editor. Social links are publicly readable and writable by Super Admin/Editor.
+The current app uses Supabase Auth, PostgREST, RLS, Storage, and Edge Functions rather than the proposed `/api/v1` routes below. Run migrations `001_init.sql` through `006_search_and_accounts.sql` in order. Homepage slides and sections are public-read under enabled/visible filters and writable by Super Admin/Editor. Social links are publicly readable and writable by Super Admin/Editor. Migration 006 creates generated full-text search vectors and GIN indexes for news/videos, so search indexing stays current automatically, and stores profile emails for account management.
+
+The public `search_public_content(search_query, result_kind, max_results)` RPC is security-invoker and therefore obeys news/video RLS. The `manage-users` Edge Function verifies the caller's active Super Admin profile before listing accounts, creating email/password accounts, or changing Reporter/Editor roles and active status. It uses the service-role key only server-side; Super Admin accounts and the caller's own account cannot be modified there. Existing email/password login remains unchanged, with no MFA requirement for reporters.
 
 ## Proposed REST API `/api/v1` (not implemented)
 Auth: `POST /auth/login|logout|refresh|forgot-password|reset-password`, `POST /auth/2fa/verify`, `GET /auth/sessions`, `DELETE /auth/sessions/:id`.
@@ -32,4 +34,4 @@ Others: `/categories`, `/reporters`, `/media` (multipart, type/size validated), 
 
 ## What works today (local prototype) vs needs backend
 Working locally: video add/edit/delete, YouTube URL parsing (watch, youtu.be, Shorts, embed, playlist detection), oEmbed fetch with error handling, duplicate prevention, categories, series, episode ordering and numbering, publish/unpublish, team management, public All videos / Series / Series detail / Watch pages, previous/next and opt-in auto-next.
-Works with Supabase: auth login, news/video/team repositories, homepage slide/section manager, breaking ticker, and multiple social links. Remaining: reporter invitations, full media library and image migration, comments moderation, SEO endpoints/prerendering, analytics, full branding/text settings, MFA/session management and audit-log viewer. Playlist import and extra YouTube metadata need a server-side YouTube Data API key.
+Works with Supabase: auth login, indexed public news/video search, Super Admin account management, news/video/team repositories, homepage slide/section manager, breaking ticker, and multiple social links. Remaining: full media library and image migration, comments moderation, SEO endpoints/prerendering, analytics, full branding/text settings, MFA/session management and audit-log viewer. Playlist import and extra YouTube metadata need a server-side YouTube Data API key.

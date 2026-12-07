@@ -3,7 +3,7 @@
 const AD=window.AD,$=s=>document.querySelector(s);
 const h=(t,a={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else if(k==='class')e.className=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}e.append(...c.flat().filter(x=>x!=null&&x!==false));return e};
 const ROLES={SUPER_ADMIN:'Super Admin / CEO',EDITOR:'Editor',REPORTER:'Reporter'},SA='SUPER_ADMIN',ED='EDITOR',RP='REPORTER';
-const NAV=[['overview','Overview',[SA,ED,RP]],['news','News',[SA,ED,RP]],['videos','Videos',[SA,ED,RP]],['series','Video series',[SA,ED]],['playlist','Playlist import',[SA,ED]],['homepage','Homepage',[SA,ED]],['settings','Website settings',[SA,ED]],['team','Our team',[SA]],['backend','Needs backend',[SA,ED]]];
+const NAV=[['overview','Overview',[SA,ED,RP]],['news','News',[SA,ED,RP]],['videos','Videos',[SA,ED,RP]],['series','Video series',[SA,ED]],['playlist','Playlist import',[SA,ED]],['homepage','Homepage',[SA,ED]],['settings','Website settings',[SA,ED]],['team','Our team',[SA]],['accounts','Accounts',[SA]],['backend','Needs backend',[SA,ED]]];
 let role=sessionStorage.getItem('ad.role');
 const toast=(m,bad)=>{const t=$('#toast');t.textContent=m;t.className='toast show'+(bad?' bad':'');clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='toast',3500)};
 const saved=ok=>ok?toast(AD.mode==='supabase'?'Saved.':'Saved in this browser (local prototype).'):toast('Could not save: browser storage is full or blocked.',true);
@@ -381,10 +381,62 @@ function settingsPage(){
       h('div',{class:'ops'},h('button',{class:'btn',type:'button',onclick:()=>{links.push({platform:'',url:''});draw()}},'Add social link')),
       error,h('button',{class:'btn red',type:'submit',style:'margin-top:12px'},'Save social links')));
 }
-
+async function accountsPage(){
+  if(AD.mode!=='supabase')return h('p',{class:'warn card'},'Account management is available only when this admin is connected to Supabase.');
+  const root=h('div'),error=h('div',{class:'err',role:'alert'}),message=h('p',{class:'hint',role:'status'});
+  const name=h('input',{id:'accountName',maxlength:100,autocomplete:'name'}),email=h('input',{id:'accountEmail',type:'email',required:true,autocomplete:'username'}),password=h('input',{id:'accountPassword',type:'password',required:true,minlength:8,maxlength:128,autocomplete:'new-password'}),roleSelect=h('select',{id:'accountRole'},h('option',{value:'REPORTER'},'Reporter'),h('option',{value:'EDITOR'},'Editor'));
+  const rows=h('div',{class:'tw'});
+  const call=async payload=>{
+    const {data,error:invokeError}=await AD.sb.functions.invoke('manage-users',{body:payload});
+    if(invokeError){
+      let detail=invokeError.message;
+      try{const response=invokeError.context;if(response){const body=await response.json();detail=body.error||detail}}catch{}
+      throw new Error(detail)
+    }
+    if(data?.error)throw new Error(data.error);
+    return data
+  };
+  const load=async()=>{
+    rows.replaceChildren(h('p',{class:'empty'},'Loading accounts…'));
+    try{
+      const [{accounts=[]},{data:{user}}]=await Promise.all([call({action:'list'}),AD.sb.auth.getUser()]);
+      const table=h('table',{},h('thead',{},h('tr',{},['Account','Role','Status',''].map(label=>h('th',{},label)))),
+        h('tbody',{},accounts.map(account=>{
+          const protectedAccount=account.role==='SUPER_ADMIN'||account.id===user?.id;
+          const accountRole=h('select',{disabled:protectedAccount},...['REPORTER','EDITOR'].map(value=>h('option',{value,selected:account.role===value},value==='REPORTER'?'Reporter':'Editor')));
+          const active=h('input',{type:'checkbox',checked:account.active,disabled:protectedAccount,style:'width:auto;min-height:0','aria-label':'Account active'});
+          return h('tr',{},h('td',{},h('b',{},account.display_name||account.email||'Account'),h('div',{class:'hint'},account.email||'')),
+            h('td',{},account.role==='SUPER_ADMIN'?'Super Admin':accountRole),
+            h('td',{},protectedAccount?'Protected':h('label',{},active,' Active')),
+            h('td',{},protectedAccount?null:h('button',{class:'btn sm',onclick:async event=>{
+              const button=event.currentTarget;button.disabled=true;error.textContent='';message.textContent='';
+              try{await call({action:'update',id:account.id,role:accountRole.value,active:active.checked});message.textContent='Account updated.';await load()}
+              catch(e){error.textContent=e.message;button.disabled=false}
+            }},'Save changes')));
+        })));
+      rows.replaceChildren(accounts.length?table:h('p',{class:'empty'},'No accounts found.'));
+    }catch(e){rows.replaceChildren();error.textContent=e.message}
+  };
+  const form=h('form',{class:'card',onsubmit:async event=>{
+    event.preventDefault();error.textContent='';message.textContent='';
+    const button=form.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+      await call({action:'create',name:name.value,email:email.value,password:password.value,role:roleSelect.value});
+      message.textContent='Account created. Share the email and password with the user securely.';
+      form.reset();await load()
+    }catch(e){error.textContent=e.message}
+    finally{button.disabled=false}
+  }},h('h2',{},'Create an account'),h('p',{class:'hint'},'Email is the login username. Set a password of at least 8 characters. Reporter sign-in uses the same email and password; 2-step verification is not required.'),
+    h('div',{class:'row'},lab('accountName','Name (optional)',name),lab('accountEmail','Email / username',email)),
+    h('div',{class:'row'},lab('accountPassword','Password',password),lab('accountRole','Role',roleSelect)),
+    error,h('button',{class:'btn red',type:'submit'},'Create account'));
+  root.append(h('div',{class:'head'},h('div',{},h('h1',{},'Accounts'),h('p',{},'Create Editor and Reporter accounts and manage their roles.')),),form,message,h('div',{class:'head'},h('h2',{},'Existing accounts'),h('button',{class:'btn',type:'button',onclick:load},'Refresh')),rows);
+  await load();
+  return root
+}
 /* ---------- Backend page ---------- */
 function backend(){
-  const rows=[['Sign-in, password reset, 2FA, sessions, login history','Supabase MFA, session management and authentication event storage'],['Reporters and accounts','Secure Edge Function invitations and reporter-specific submissions'],['Media library','Search, rename, alt text, folders and safe delete-unused workflow'],['Comments moderation','Comment table, rate-limited public Edge Function and moderation queue'],['SEO, sitemap, robots.txt','Crawler-visible article metadata and generated SEO endpoints'],['Analytics and website views','Privacy-safe page-view Edge Function and real-data reports'],['Branding and website content settings','Logo, name, tagline, contact, legal pages, footer and copyright editing'],['Audit log, backups, restore','Admin audit-log viewer and host-specific backup/restore guidance'],['YouTube playlist import and description fetch','Server with YOUTUBE_API_KEY (YouTube Data API v3)']];
+  const rows=[['Sign-in, password reset, 2FA, sessions, login history','Supabase MFA, session management and authentication event storage'],['Reporter workflows','Reporter-specific submissions and review notifications'],['Media library','Search, rename, alt text, folders and safe delete-unused workflow'],['Comments moderation','Comment table, rate-limited public Edge Function and moderation queue'],['SEO, sitemap, robots.txt','Crawler-visible article metadata and generated SEO endpoints'],['Analytics and website views','Privacy-safe page-view Edge Function and real-data reports'],['Branding and website content settings','Logo, name, tagline, contact, legal pages, footer and copyright editing'],['Audit log, backups, restore','Admin audit-log viewer and host-specific backup/restore guidance'],['YouTube playlist import and description fetch','Server with YOUTUBE_API_KEY (YouTube Data API v3)']];
   return h('div',{},h('div',{class:'head'},h('div',{},h('h1',{},'Needs backend'),h('p',{},'These features are not fully implemented yet. This list distinguishes incomplete work from working admin screens.'))),
     h('div',{class:'tw card'},h('table',{},h('thead',{},h('tr',{},h('th',{},'Module'),h('th',{},'Requires'))),h('tbody',{},rows.map(r=>h('tr',{},h('td',{},r[0]),h('td',{},r[1])))))),
     h('p',{class:'hint'},'Implemented separately: homepage manager and social profile links. Full branding/content settings are still outstanding. Playlist import requires YOUTUBE_API_KEY. See docs/api-and-schema.md.'));
@@ -412,6 +464,7 @@ async function render(){
     else if(path==='team')el=await team();
     else if(path==='homepage')el=homepage();
     else if(path==='settings')el=settingsPage();
+    else if(path==='accounts')el=await accountsPage();
     else if(path==='playlist')el=playlist();else if(path==='backend')el=backend();else el=overview();
   }catch(e){el=h('p',{class:'err card'},'Something went wrong loading this page: '+e.message)}
   view.replaceChildren(el);$('#side').classList.remove('open');

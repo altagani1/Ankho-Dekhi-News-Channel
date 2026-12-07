@@ -3,7 +3,10 @@
  const date=document.getElementById('date'); if(date) date.textContent=now.toLocaleDateString('hi-IN',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
  const year=document.getElementById('year'); if(year) year.textContent=now.getFullYear();
  const hamb=document.getElementById('hamb'), nav=document.getElementById('nav'); if(hamb&&nav) hamb.addEventListener('click',()=>{const open=nav.classList.toggle('open');hamb.setAttribute('aria-expanded',String(open));});
- const searchBtn=document.getElementById('searchBtn'); if(searchBtn) searchBtn.addEventListener('click',()=>location.href='search.html');
+ const searchBtn=document.getElementById('searchBtn'),headerSearch=document.querySelector('#search input');
+ const openSearch=()=>{const q=headerSearch?.value.trim();location.href='search.html'+(q?'?q='+encodeURIComponent(q):'')};
+ if(searchBtn)searchBtn.addEventListener('click',openSearch);
+ if(headerSearch)headerSearch.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();openSearch()}});
  const loadScript=src=>new Promise((resolve,reject)=>{
    const script=document.createElement('script');script.src=src;script.onload=resolve;script.onerror=()=>reject(new Error('Could not load '+src));document.head.append(script);
  });
@@ -26,7 +29,10 @@
      }));
    });
  };
- ensureDataLayer().then(applySocialLinks).catch(error=>console.error('Could not load website settings:',error));
+ ensureDataLayer().then(()=>{
+   applySocialLinks();
+   if(document.querySelector('.search-page'))return loadScript('assets/ad-search.js');
+ }).catch(error=>console.error('Could not load website settings or search:',error));
 
  const initHomepage=()=>{
    const home=document.getElementById('home'),sections=window.AD?.homepage?.sections.list()||[];
