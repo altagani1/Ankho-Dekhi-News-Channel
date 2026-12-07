@@ -408,11 +408,18 @@ async function accountsPage(){
           return h('tr',{},h('td',{},h('b',{},account.display_name||account.email||'Account'),h('div',{class:'hint'},account.email||'')),
             h('td',{},account.role==='SUPER_ADMIN'?'Super Admin':accountRole),
             h('td',{},protectedAccount?'Protected':h('label',{},active,' Active')),
-            h('td',{},protectedAccount?null:h('button',{class:'btn sm',onclick:async event=>{
-              const button=event.currentTarget;button.disabled=true;error.textContent='';message.textContent='';
-              try{await call({action:'update',id:account.id,role:accountRole.value,active:active.checked});message.textContent='Account updated.';await load()}
-              catch(e){error.textContent=e.message;button.disabled=false}
-            }},'Save changes')));
+            h('td',{},protectedAccount?null:h('div',{class:'ops'},
+              h('button',{class:'btn sm',onclick:async event=>{
+                const button=event.currentTarget;button.disabled=true;error.textContent='';message.textContent='';
+                try{await call({action:'update',id:account.id,role:accountRole.value,active:active.checked});message.textContent='Account updated.';await load()}
+                catch(e){error.textContent=e.message;button.disabled=false}
+              }},'Save changes'),
+              h('button',{class:'btn sm danger',onclick:async event=>{
+                if(!confirm(`Delete the ${account.role==='REPORTER'?'Reporter':'Editor'} account ${account.email}? This permanently removes the account and cannot be undone.`))return;
+                const button=event.currentTarget;button.disabled=true;error.textContent='';message.textContent='';
+                try{await call({action:'delete',id:account.id});message.textContent='Account deleted.';await load()}
+                catch(e){error.textContent=e.message;button.disabled=false}
+              }},'Delete account'))));
         })));
       rows.replaceChildren(accounts.length?table:h('p',{class:'empty'},'No accounts found.'));
     }catch(e){rows.replaceChildren();error.textContent=e.message}

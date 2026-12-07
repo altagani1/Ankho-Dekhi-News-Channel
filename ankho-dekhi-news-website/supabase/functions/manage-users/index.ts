@@ -21,10 +21,13 @@ serve(async req=>{
   const {data:{user},error:authError}=await authClient.auth.getUser(token);
   if(authError||!user)return json({error:"Your session is invalid or expired. Sign in again."},401);
 
-  const admin=createClient(supabaseUrl,serviceRoleKey,{auth:{persistSession:false,autoRefreshToken:false}});
-  const {data:actor,error:profileError}=await admin.from("profiles").select("role,active").eq("id",user.id).maybeSingle();
-  if(profileError)return json({error:"Could not verify your admin role"},503);
+  const {data:actor,error:profileError}=await authClient.from("profiles").select("role,active").eq("id",user.id).maybeSingle();
+  if(profileError){
+    console.error("Could not verify caller profile:",profileError.message);
+    return json({error:"Could not verify your admin role. Check that the latest database migration is applied and sign in again."},503);
+  }
   if(actor?.role!=="SUPER_ADMIN"||!actor.active)return json({error:"Only an active Super Admin can manage accounts"},403);
+  const admin=createClient(supabaseUrl,serviceRoleKey,{auth:{persistSession:false,autoRefreshToken:false}});
 
   let body:Record<string,unknown>;
   try{body=await req.json()}catch{return json({error:"Request body must be valid JSON"},400)}
@@ -77,6 +80,19 @@ serve(async req=>{
     const {error}=await admin.from("profiles").update({role,active}).eq("id",id);
     if(error)return json({error:"Could not update the account"},500);
     return json({updated:true});
+  }
+
+  if(body.action==="delete"){
+    const id=typeof body.id==="string"?body.id:"";
+    if(!id)return json({error:"Account ID is required"},400);
+    if(id===user.id)return json({error:"You cannot delete your own account"},400);
+    const {data:target,error:targetError}=await admin.from("profiles").select("role").eq("id",id).maybeSingle();
+    if(targetError)return json({error:"Could not verify the selected account"},500);
+    if(!target)return json({error:"Account not found"},404);
+    if(target.role==="SUPER_ADMIN")return json({error:"Super Admin accounts cannot be deleted here"},403);
+    const {error}=await admin.auth.admin.deleteUser(id);
+    if(error)return json({error:"Could not delete the account: "+error.message},500);
+    return json({deleted:true});
   }
 
   return json({error:"Unknown account action"},400);
