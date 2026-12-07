@@ -33,8 +33,11 @@ serve(async req=>{
   try{body=await req.json()}catch{return json({error:"Request body must be valid JSON"},400)}
 
   if(body.action==="list"){
-    const {data,error}=await admin.from("profiles").select("id,email,display_name,role,active,created_at").order("created_at",{ascending:false});
-    if(error)return json({error:"Could not load accounts"},500);
+    const {data,error}=await authClient.from("profiles").select("id,email,display_name,role,active,created_at").order("created_at",{ascending:false});
+    if(error){
+      console.error("Could not load accounts:",error.message);
+      return json({error:"Could not load accounts: "+error.message},500);
+    }
     return json({accounts:data});
   }
 
@@ -57,11 +60,12 @@ serve(async req=>{
     if(error)return json({error:error.message},400);
     if(!data.user)return json({error:"The account was created without a user record"},500);
 
-    const {error:roleError}=await admin.from("profiles").update({email,role,active:true}).eq("id",data.user.id);
-    if(roleError){
+    const {data:profile,error:roleError}=await authClient.from("profiles").update({email,role,active:true}).eq("id",data.user.id).select("id").maybeSingle();
+    if(roleError||!profile){
+      console.error("Could not assign new account role:",roleError?.message||"The profile row was not found");
       const {error:cleanupError}=await admin.auth.admin.deleteUser(data.user.id);
       if(cleanupError)return json({error:"Role assignment failed and account cleanup also failed. A default Reporter account may remain; delete it from Supabase Auth immediately."},500);
-      return json({error:"Account setup failed while assigning its role. No account was kept."},500);
+      return json({error:"Account setup failed while assigning its role: "+(roleError?.message||"profile not found")+". No account was kept."},500);
     }
     return json({account:{id:data.user.id,email,display_name:name||email,role,active:true}},201);
   }
@@ -73,11 +77,11 @@ serve(async req=>{
     if(!id)return json({error:"Account ID is required"},400);
     if(id===user.id)return json({error:"You cannot change your own role or deactivate your own account"},400);
     if(typeof role!=="string"||!roles.includes(role)||typeof active!=="boolean")return json({error:"Choose Reporter or Editor and an active status"},400);
-    const {data:target,error:targetError}=await admin.from("profiles").select("role").eq("id",id).maybeSingle();
+    const {data:target,error:targetError}=await authClient.from("profiles").select("role").eq("id",id).maybeSingle();
     if(targetError)return json({error:"Could not verify the selected account"},500);
     if(!target)return json({error:"Account not found"},404);
     if(target.role==="SUPER_ADMIN")return json({error:"Super Admin accounts cannot be changed here"},403);
-    const {error}=await admin.from("profiles").update({role,active}).eq("id",id);
+    const {error}=await authClient.from("profiles").update({role,active}).eq("id",id);
     if(error)return json({error:"Could not update the account"},500);
     return json({updated:true});
   }
@@ -86,7 +90,7 @@ serve(async req=>{
     const id=typeof body.id==="string"?body.id:"";
     if(!id)return json({error:"Account ID is required"},400);
     if(id===user.id)return json({error:"You cannot delete your own account"},400);
-    const {data:target,error:targetError}=await admin.from("profiles").select("role").eq("id",id).maybeSingle();
+    const {data:target,error:targetError}=await authClient.from("profiles").select("role").eq("id",id).maybeSingle();
     if(targetError)return json({error:"Could not verify the selected account"},500);
     if(!target)return json({error:"Account not found"},404);
     if(target.role==="SUPER_ADMIN")return json({error:"Super Admin accounts cannot be deleted here"},403);
