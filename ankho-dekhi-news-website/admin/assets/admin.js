@@ -132,11 +132,13 @@ function videos(q){
   const vs=AD.videos.list().filter(v=>role!==RP||(v.createdBy===RP&&v.status==='draft')).filter(v=>!q||(v.title+' '+(v.tags||[]).join(' ')).toLowerCase().includes(q.toLowerCase()));
   const sname=id=>(AD.series.get(id)||{}).title||'None';
   const homepageToggle=v=>h('input',{type:'checkbox',checked:v.showOnHomepage!==false,'aria-label':'Show '+(v.title||v.youtubeVideoId)+' on homepage',onchange:async e=>{
-    const all=AD.videos.list(),video=all.find(item=>item.id===v.id);
-    if(!video)return;
-    video.showOnHomepage=e.target.checked;
+    const checkbox=e.target,all=AD.videos.list(),index=all.findIndex(item=>item.id===v.id);
+    if(index<0)return;
+    all[index]={...all[index],showOnHomepage:checkbox.checked};
+    checkbox.disabled=true;
     try{await AD.videos.saveAllAsync(all);saved(true)}
     catch(error){toast('Could not save homepage video selection: '+(error.message||error),true);render()}
+    finally{checkbox.disabled=false}
   }});
   const canManageHomepageVideos=role===SA||role===ED;
   const tbl=h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},['Video','Series','Category','Status',...(canManageHomepageVideos?['Homepage']:[]),''].map(t=>h('th',{},t)))),
