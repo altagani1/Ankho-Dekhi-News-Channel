@@ -11,6 +11,12 @@
 .social-links{display:flex;align-items:stretch;justify-content:flex-start;gap:10px;flex-wrap:wrap;margin-top:14px}
 .social-link{display:flex;flex:1 1 210px;min-width:190px;max-width:290px;min-height:66px;align-items:center;gap:11px;padding:10px 12px;border:1px solid #e7ebf1;border-radius:10px;background:linear-gradient(135deg,#fff,#f8faff);box-shadow:0 3px 12px #14203a0a;color:#17223a!important;text-decoration:none!important;transition:transform .18s,box-shadow .18s,border-color .18s}
 .social-link:hover{transform:translateY(-2px);border-color:#d5dce8;box-shadow:0 8px 20px #14203a14}
+.social-footer .social-links>.youtube,.social-footer .social-links>.x-social,.social-footer .social-links>.facebook{font-size:0}
+.social-footer .social-links>.youtube::before,.social-footer .social-links>.x-social::before,.social-footer .social-links>.facebook::before{content:"";display:block;width:42px;height:42px;flex:none;border:1px solid #edf0f4;border-radius:12px;background-position:center;background-repeat:no-repeat;background-size:24px}
+.social-footer .social-links>.youtube::before{background-color:#fff1f2;background-image:url("assets/social-icons/youtube.svg")}
+.social-footer .social-links>.x-social::before{background-color:#f1f1f1;background-image:url("assets/social-icons/x.svg")}
+.social-footer .social-links>.facebook::before{background-color:#edf4ff;background-image:url("assets/social-icons/facebook.svg")}
+.social-footer .social-links>.youtube>span,.social-footer .social-links>.x-social>span,.social-footer .social-links>.facebook>span{font:700 13px Hind,sans-serif;color:#17223a}
 .social-icon{width:42px;height:42px;display:grid;place-items:center;flex:none;border:1px solid #edf0f4;border-radius:12px;background:#fff;color:#fff;font:700 18px Inter,sans-serif}
 .social-icon img{width:24px;height:24px;object-fit:contain}
 .social-youtube .social-icon{background:#fff1f2}.social-facebook .social-icon{background:#edf4ff}.social-x .social-icon{background:#f1f1f1}.social-instagram .social-icon{background:#fff0f5}.social-tiktok .social-icon{background:#f1f1f1}.social-whatsapp .social-icon{background:#edfff3}.social-telegram .social-icon{background:#edf8ff}.social-linkedin .social-icon{background:#edf6ff}
@@ -28,7 +34,7 @@
 .channel-video-card{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #e6eaf0;padding:10px;color:#17223a;text-decoration:none}
 .channel-video-card img{width:180px;aspect-ratio:16/9;object-fit:cover}
 .channel-video-card span{font-weight:700}.channel-video-card span b{display:inline-grid;place-items:center;background:#e62117;color:#fff;width:28px;height:28px;border-radius:50%;margin-right:7px}
-@media(max-width:760px){.brand-slogan{margin:7px 0 0 54px}.brand-slogan strong{font-size:11px}.brand-slogan span{font-size:8px}.channel-video-card img{width:120px}.social-links{gap:7px}.social-link{flex:1 1 170px;min-width:0;max-width:none;padding:8px 9px}.social-icon{width:36px;height:36px}.social-copy strong{font-size:12px}}
+@media(max-width:760px){.brand-slogan{margin:7px 0 0 54px}.brand-slogan strong{font-size:11px}.brand-slogan span{font-size:8px}.channel-video-card img{width:120px}.social-links{gap:7px}.social-link{flex:1 1 170px;min-width:0;max-width:none;padding:8px 9px}.social-icon{width:36px;height:36px}.social-footer .social-links>.youtube::before,.social-footer .social-links>.x-social::before,.social-footer .social-links>.facebook::before{width:36px;height:36px;background-size:21px}.social-copy strong{font-size:12px}}
 
 /* Final UI polish: compact header controls and consistent sizing */
 .head{min-height:76px;gap:14px}
