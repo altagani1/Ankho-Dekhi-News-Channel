@@ -1,11 +1,12 @@
 /* Public news: article page, latest list, breaking ticker. Body HTML is sanitised again before rendering. */
-Promise.resolve(window.AD&&window.AD.ready).then(()=>{
+const renderPublicNews=()=>{
 const AD=window.AD;if(!AD)return;
 const h=(t,a={},...c)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k==='class')e.className=v;else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v)}e.append(...c.flat().filter(x=>x!=null&&x!==false));return e};
 const url=n=>'article.html?s='+encodeURIComponent(n.slug);
 const date=n=>n.publishedAt?new Date(n.publishedAt).toLocaleDateString('hi-IN',{day:'numeric',month:'long',year:'numeric'}):'';
 const card=n=>h('a',{class:'vcard',href:url(n)},n.heroImage?h('div',{class:'vthumb'},h('img',{src:n.heroImage,alt:'',loading:'lazy'})):null,h('div',{class:'vinfo'},h('small',{},n.category+(n.breaking?' · BREAKING':'')),h('h3',{},n.title),n.excerpt?h('p',{},n.excerpt):null,h('em',{},date(n))));
-const live=AD.liveNews(),root=document.getElementById('nroot');
+const source=Array.isArray(AD.publicCache?.news)?AD.publicCache.news:AD.news.list();
+const live=(source||[]).filter(AD.isLive).sort((a,b)=>(b.publishedAt||'').localeCompare(a.publishedAt||'')),root=document.getElementById('nroot');
 if(root&&root.dataset.npage==='list'){
   const category=root.dataset.category;
   const stories=category?live.filter(n=>n.category===category):live;
@@ -24,7 +25,7 @@ if(root&&root.dataset.npage==='article'){
   const n=live.find(x=>x.slug===new URLSearchParams(location.search).get('s'));
   if(!n)root.replaceChildren(h('p',{class:'vempty'},'This article was not found or is not published.'));
   else{document.title=(n.seoTitle||n.title)+' | Ankho Dekhi';
-    const meta=(k,v,p)=>{if(!v)return;const m=document.createElement('meta');m.setAttribute(p?'property':'name',k);m.content=v;document.head.append(m)};
+    const meta=(k,v,p)=>{if(!v)return;const attr=p?'property':'name',selector='meta['+attr+'="'+k+'"]',m=document.head.querySelector(selector)||document.createElement('meta');m.setAttribute(attr,k);m.content=v;if(!m.isConnected)document.head.append(m)};
     meta('description',n.metaDescription||n.excerpt);meta('og:title',n.seoTitle||n.title,1);meta('og:description',n.metaDescription||n.excerpt,1);if(/^https:/.test(n.heroImage||''))meta('og:image',n.heroImage,1);
     const body=h('div',{class:'abody'});body.innerHTML=AD.sanitize(n.body);body.querySelectorAll('img').forEach(image=>{image.loading='lazy';image.decoding='async'});const sh=encodeURIComponent(location.href);
     root.replaceChildren(h('article',{class:'article'},h('small',{class:'acat'},n.category),h('h1',{},n.title),h('p',{class:'ameta'},[n.author,date(n)].filter(Boolean).join(' · ')),
@@ -34,4 +35,7 @@ if(root&&root.dataset.npage==='article'){
 }
 const tk=document.querySelector('.ticker>div'),br=live.filter(n=>n.breaking).slice(0,5);
 if(tk)tk.replaceChildren(...(br.length?br.flatMap((n,i)=>[i?' • ':null,h('a',{href:url(n)},n.title)].filter(Boolean)):[document.createTextNode('अभी कोई ब्रेकिंग खबर नहीं है।')]));
-});
+};
+if(window.AD&&(window.AD.mode!=='supabase'||window.AD.publicCache?.news?.length))renderPublicNews();
+const newsReady=window.AD&&(window.AD.newsReady||window.AD.ready);
+Promise.resolve(newsReady).then(renderPublicNews);

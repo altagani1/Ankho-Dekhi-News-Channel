@@ -131,8 +131,17 @@ function teamForm(m,done){
 function videos(q){
   const vs=AD.videos.list().filter(v=>role!==RP||(v.createdBy===RP&&v.status==='draft')).filter(v=>!q||(v.title+' '+(v.tags||[]).join(' ')).toLowerCase().includes(q.toLowerCase()));
   const sname=id=>(AD.series.get(id)||{}).title||'None';
-  const tbl=h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},['Video','Series','Category','Status',''].map(t=>h('th',{},t)))),
+  const homepageToggle=v=>h('input',{type:'checkbox',checked:v.showOnHomepage!==false,'aria-label':'Show '+(v.title||v.youtubeVideoId)+' on homepage',onchange:async e=>{
+    const all=AD.videos.list(),video=all.find(item=>item.id===v.id);
+    if(!video)return;
+    video.showOnHomepage=e.target.checked;
+    try{await AD.videos.saveAllAsync(all);saved(true)}
+    catch(error){toast('Could not save homepage video selection: '+(error.message||error),true);render()}
+  }});
+  const canManageHomepageVideos=role===SA||role===ED;
+  const tbl=h('div',{class:'tw'},h('table',{},h('thead',{},h('tr',{},['Video','Series','Category','Status',...(canManageHomepageVideos?['Homepage']:[]),''].map(t=>h('th',{},t)))),
     h('tbody',{},vs.map(v=>h('tr',{},h('td',{},h('div',{class:'ops'},h('img',{class:'th',src:v.thumbnailUrl,alt:''}),h('span',{class:'t'},v.title||'(no title)'))),h('td',{},sname(v.seriesId)+(v.seriesId&&v.episodeNumber?' · Ep '+v.episodeNumber:'')),h('td',{},v.category||''),h('td',{},pill(v.status)),
+      canManageHomepageVideos?h('td',{},homepageToggle(v)):null,
       h('td',{},h('div',{class:'ops'},h('a',{class:'btn sm',href:'#/videos/edit/'+v.id},'Edit'),h('button',{class:'btn sm danger',onclick:()=>{if(confirm('Delete this video entry? It stays on YouTube.')){saved(AD.videos.remove(v.id));render()}}},'Delete'))))))));
   return h('div',{},h('div',{class:'head'},h('div',{},h('h1',{},'Videos'),h('p',{},'Videos stay on YouTube and play through the official embed.')),h('a',{class:'btn red',href:'#/videos/new'},'Add video')),
     vs.length?tbl:h('p',{class:'empty card'},q?'No videos match "'+q+'".':'No videos yet. Use "Add video" and paste a YouTube link.'));

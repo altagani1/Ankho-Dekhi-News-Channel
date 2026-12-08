@@ -3,13 +3,25 @@
 (()=>{
 const AD=window.AD,C=window.AD_CONFIG;if(!AD)return;AD.mode='local';
 if(!C||!C.url||!C.anonKey){AD.ready=Promise.resolve();return}
-const T={team:'team_members',videos:'videos',series:'series',news:'news_articles'},cache={team:[],videos:[],series:[],news:[]},extra={slides:[],sections:[],settings:[]};let cats=[];
+const readPublicCache=kind=>{try{const value=localStorage.getItem('ad.public.'+kind);if(!value)return[];const data=JSON.parse(value);if(Array.isArray(data))return data.filter(AD.isLive);console.warn('Ignoring invalid public '+kind+' cache.')}catch(e){console.warn('Could not read public '+kind+' cache:',e)}return[]};
+const T={team:'team_members',videos:'videos',series:'series',news:'news_articles'},cache={team:[],videos:readPublicCache('videos'),series:[],news:readPublicCache('news')},extra={slides:[],sections:[],settings:[]},publicCache={news:cache.news,videos:cache.videos};let cats=[];
+const readiness={};
+for(const kind of ['news','videos']){let resolve;const promise=new Promise(r=>{resolve=r});readiness[kind]={promise,resolve};AD[kind+'Ready']=promise}
+AD.publicCache=publicCache;
 const fail=e=>{console.error(e);AD.onError&&AD.onError('Server error: '+(e.message||e))};
 const lib=()=>new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the Supabase library'));document.head.append(s)});
 const load=async()=>{
   await Promise.all(Object.entries(T).map(async([k,table])=>{
-    try{const {data,error}=await AD.sb.from(table).select('data');if(error)throw error;cache[k]=data.map(r=>r.data)}
+    try{
+      const {data,error}=await AD.sb.from(table).select('data');if(error)throw error;
+      cache[k]=data.map(r=>r.data);
+      if(k==='news'||k==='videos'){
+        publicCache[k]=cache[k].filter(AD.isLive);
+        try{localStorage.setItem('ad.public.'+k,JSON.stringify(publicCache[k]))}catch(e){console.warn('Could not cache public '+k+' data:',e)}
+      }
+    }
     catch(e){fail(new Error('Could not load '+table+': '+(e.message||e)+' (did you run the SQL migrations?)'))}
+    finally{if(readiness[k])readiness[k].resolve()}
   }));
   const c=await AD.sb.from('categories').select('name').order('name');if(!c.error&&c.data.length)cats=c.data.map(r=>r.name);
   const extras=[
@@ -86,6 +98,7 @@ const repo=k=>({
     if(ch.length)AD.sb.from(T[k]).upsert(ch).then(({error})=>error&&fail(error));
     if(gone.length)AD.sb.from(T[k]).delete().in('id',gone).then(({error})=>error&&fail(error));return true}});
 AD.ready=(async()=>{
+  AD.mode='supabase';
   await lib();AD.sb=window.supabase.createClient(C.url,C.anonKey);
   Object.assign(AD,{mode:'supabase',team:repo('team'),videos:repo('videos'),series:repo('series'),news:repo('news'),
     homepage:{
@@ -103,5 +116,5 @@ AD.ready=(async()=>{
     async playlistItems(listId){const {data,error}=await AD.sb.functions.invoke('youtube-metadata',{body:{playlistId:listId}});
       if(error)throw new Error('Could not reach the server function.');if(data.error)throw new Error(data.error);return data.items}});
   try{await load()}catch(e){fail(e)}
-})().catch(e=>{AD.mode='local';fail(e)});
+})().catch(e=>{AD.mode='local';fail(e);Object.values(readiness).forEach(item=>item.resolve())});
 })();

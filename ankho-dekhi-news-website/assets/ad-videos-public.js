@@ -1,5 +1,5 @@
 /* Public video pages: All videos, Series, Series detail, Watch. Reads AD.* (local prototype adapter). Playback = official YouTube embed only. */
-Promise.resolve(window.AD&&window.AD.ready).then(()=>{
+const renderPublicVideos=()=>{
 const AD=window.AD,root=document.getElementById('vroot');
 if(!AD||!root)return;
 const page=root.dataset.vpage,q=new URLSearchParams(location.search);
@@ -7,6 +7,11 @@ const h=(t,a={},...c)=>{const e=document.createElement(t);for(const[k,v]of Objec
 const thumb=v=>v.thumbnailUrl||'https://i.ytimg.com/vi/'+v.youtubeVideoId+'/hqdefault.jpg';
 const watchUrl=v=>'watch.html?v='+encodeURIComponent(v.id);
 const vcard=(v,tag)=>h('a',{class:'vcard',href:watchUrl(v)},h('div',{class:'vthumb'},h('img',{src:thumb(v),alt:'',loading:'lazy'}),h('span',{'aria-hidden':'true'},'▶')),h('div',{class:'vinfo'},h('small',{},tag||v.category||''),h('h3',{},v.title)));
+const videoRow=v=>h('a',{class:'video-row',href:watchUrl(v)},
+  h('div',{class:'video-row-thumb'},h('img',{src:thumb(v),alt:'',loading:'lazy',decoding:'async'}),h('span',{'aria-hidden':'true'},'▶')),
+  h('div',{class:'video-row-info'},h('small',{},v.category||'वीडियो न्यूज़'),h('h2',{},v.title),
+    v.description?h('p',{},v.description):null,
+    h('time',{},v.publishedAt?new Date(v.publishedAt).toLocaleDateString('hi-IN',{day:'numeric',month:'long',year:'numeric'}):'Ankho Dekhi')));
 const scard=s=>{const last=s.eps[s.eps.length-1];return h('a',{class:'vcard',href:'series.html?s='+encodeURIComponent(s.slug)},
   h('div',{class:'vthumb'},h('img',{src:s.poster||thumb(s.eps[0]),alt:'',loading:'lazy'}),h('span',{'aria-hidden':'true'},'▶')),
   h('div',{class:'vinfo'},h('small',{},(s.category||'')+' · '+s.eps.length+' episode'+(s.eps.length>1?'s':'')),h('h3',{},s.title),s.description?h('p',{},s.description):null,h('em',{},'Latest: Ep '+(last.episodeNumber||s.eps.length)+' – '+last.title)))};
@@ -14,12 +19,15 @@ const msg=t=>root.replaceChildren(h('p',{class:'vempty'},t));
 const section=(title,grid)=>h('section',{class:'vsec'},h('div',{class:'secttitle'},h('h2',{},title)),grid);
 
 if(page==='home'){
-  const vs=AD.videos.list().filter(AD.isLive).sort((a,b)=>(b.publishedAt||'').localeCompare(a.publishedAt||'')).slice(0,3);
+  const source=Array.isArray(AD.publicCache?.videos)?AD.publicCache.videos:AD.videos.list();
+  const vs=(source||[]).filter(v=>AD.isLive(v)&&v.showOnHomepage!==false).sort((a,b)=>(b.publishedAt||'').localeCompare(a.publishedAt||''));
   root.replaceChildren(vs.length?h('div',{class:'vgrid home-video-grid'},vs.map(v=>vcard(v))):h('p',{class:'vempty'},'अभी कोई वीडियो प्रकाशित नहीं है।'));
 }
 if(page==='videos'){
-  const ss=AD.publicSeries(),vs=AD.videos.list().filter(AD.isLive).sort((a,b)=>(b.publishedAt||'').localeCompare(a.publishedAt||''));
-  const sections=[ss.length?section('Video series',h('div',{class:'vgrid'},ss.map(scard))):null,vs.length?section('All videos',h('div',{class:'vgrid'},vs.map(v=>vcard(v)))):null].filter(Boolean);
+  const source=Array.isArray(AD.publicCache?.videos)?AD.publicCache.videos:AD.videos.list();
+  const ss=AD.publicSeries(),vs=(source||[]).filter(AD.isLive).sort((a,b)=>(b.publishedAt||'').localeCompare(a.publishedAt||''));
+  const sections=[section('सभी वीडियो',vs.length?h('div',{class:'video-list'},vs.map(videoRow)):h('p',{class:'vempty'},'अभी कोई वीडियो प्रकाशित नहीं है।')),
+    ss.length?section('Video series',h('div',{class:'vgrid'},ss.map(scard))):null].filter(Boolean);
   root.replaceChildren(...(sections.length?sections:[h('p',{class:'vempty'},'अभी कोई वीडियो या सीरीज़ प्रकाशित नहीं है।')]));
 }
 if(page==='series'){
@@ -67,4 +75,13 @@ if(page==='watch'){
       h('div',{class:'wshare'},h('span',{},'Share:'),h('a',{href:'https://www.facebook.com/sharer/sharer.php?u='+share,target:'_blank',rel:'noopener'},'Facebook'),h('a',{href:'https://twitter.com/intent/tweet?url='+share+'&text='+encodeURIComponent(v.title),target:'_blank',rel:'noopener'},'X / Twitter'),h('a',{href:v.youtubeUrl,target:'_blank',rel:'noopener'},'Open on YouTube'))),side));
   }
 }
-});
+};
+const pageRoot=document.getElementById('vroot');
+if(pageRoot?.dataset.vpage==='home'||pageRoot?.dataset.vpage==='videos'){
+  if(pageRoot.dataset.vpage==='videos'&&window.AD?.mode==='supabase'&&!window.AD.publicCache?.videos?.length){
+    const loading=document.createElement('p');loading.className='vempty';loading.textContent='वीडियो लोड हो रहे हैं…';pageRoot.replaceChildren(loading);
+  }
+  if(window.AD&&(window.AD.mode!=='supabase'||window.AD.publicCache?.videos?.length))renderPublicVideos();
+  Promise.resolve(window.AD&&(window.AD.videosReady||window.AD.ready)).then(renderPublicVideos);
+  if(pageRoot.dataset.vpage==='videos')Promise.resolve(window.AD&&window.AD.ready).then(renderPublicVideos);
+}else Promise.resolve(window.AD&&window.AD.ready).then(renderPublicVideos);

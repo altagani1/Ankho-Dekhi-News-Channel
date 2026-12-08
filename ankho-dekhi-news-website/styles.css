@@ -287,6 +287,19 @@ img{max-width:100%}
 .home-video-grid .vcard{border-radius:8px;box-shadow:0 6px 18px #14203a0d;transition:transform .18s ease,box-shadow .18s ease}
 .home-video-grid .vcard:hover{transform:translateY(-3px);box-shadow:0 12px 24px #14203a18}
 .home-video-grid .vcard:focus-visible{outline:3px solid #e42b3e;outline-offset:3px}
+.video-list{display:flex;flex-direction:column;gap:14px}
+.video-row{display:grid;grid-template-columns:minmax(220px,34%) minmax(0,1fr);gap:18px;padding:12px;background:#fff;border:1px solid #e7ebf1;border-radius:8px;transition:border-color .18s ease,box-shadow .18s ease}
+.video-row:hover{border-color:#cbd3df;box-shadow:0 6px 18px #14203a0d}
+.video-row:focus-visible{outline:3px solid #e42b3e;outline-offset:2px}
+.video-row-thumb{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:5px;background:#101827}
+.video-row-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.video-row-thumb span{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#e42b3e;color:#fff}
+.video-row-info{min-width:0;padding:4px 4px 2px}
+.video-row-info small{color:#e42b3e;font-weight:700}
+.video-row-info h2{margin:5px 0 7px;font-size:20px;line-height:1.35;overflow-wrap:anywhere}
+.video-row-info p{display:-webkit-box;overflow:hidden;margin:0 0 8px;color:#4d586c;font-size:14px;line-height:1.5;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.video-row-info time{color:#8993a4;font-size:13px}
+@media(max-width:600px){.video-row{grid-template-columns: minmax(112px,38%) minmax(0,1fr);gap:12px;padding:8px}.video-row-thumb span{right:6px;bottom:6px;width:30px;height:30px}.video-row-info{padding:1px}.video-row-info h2{margin:3px 0 5px;font-size:16px;line-height:1.25}.video-row-info p{font-size:12px;line-height:1.35;-webkit-line-clamp:2}.video-row-info small,.video-row-info time{font-size:11px}}
 .owner-feature{border-radius:8px;box-shadow:0 8px 22px #14203a0a}
 .owner-feature>div>a{margin-top:8px}
 .vempty{background:#fff;border:1px solid #e7ebf1;padding:24px;text-align:center;color:#4d586c}
