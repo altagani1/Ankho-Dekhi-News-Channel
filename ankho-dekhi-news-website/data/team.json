@@ -24,6 +24,36 @@
       "role": "PURNIA PARMANDAL REPORTER (SEEMANCHAL REPORTER)",
       "bio": "पूर्णिया प्रमंडल और सीमांचल क्षेत्र से स्थानीय मुद्दों, जनसरोकारों और ज़मीनी खबरों की रिपोर्टिंग पर ध्यान देते हैं। उनका उद्देश्य क्षेत्र की अहम आवाज़ों और घटनाओं को आँखों देखी के पाठकों तक स्पष्टता और जिम्मेदारी के साथ पहुँचाना है।",
       "photo": "assets/md-hafiz.jpg"
+    },
+    {
+      "name": "MD MEHDI HASSAN",
+      "role": "Rajasthan State bureau chief",
+      "bio": "",
+      "photo": "assets/ankho-dekhi-logo.jpg"
+    },
+    {
+      "name": "Sayyad mushaaraf ali chisti",
+      "role": "Part time member Ankho Dekhi",
+      "bio": "Azmer dargah huzra no 8 gate no 10",
+      "photo": "assets/ankho-dekhi-logo.jpg"
+    },
+    {
+      "name": "Chandani perween",
+      "role": "Anchor Ankho Dekhi",
+      "bio": "",
+      "photo": "assets/ankho-dekhi-logo.jpg"
+    },
+    {
+      "name": "MD Firoz",
+      "role": "(Gaya) Parmandal Bureau Chief",
+      "bio": "(GAYA)क्षेत्र से स्थानीय मुद्दों, जनसरोकारों और ज़मीनी खबरों की रिपोर्टिंग पर ध्यान देते हैं। उनका उद्देश्य क्षेत्र की अहम आवाज़ों और घटनाओं को आँखों देखी के पाठकों तक स्पष्टता और जिम्मेदारी के साथ पहुँचाना है।",
+      "photo": "assets/ankho-dekhi-logo.jpg"
+    },
+    {
+      "name": "Shamsad ali",
+      "role": "Azmer district reporter",
+      "bio": "",
+      "photo": "assets/ankho-dekhi-logo.jpg"
     }
   ]
 }

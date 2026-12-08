@@ -4,7 +4,8 @@
 const AD=window.AD,C=window.AD_CONFIG;if(!AD)return;AD.mode='local';
 if(!C||!C.url||!C.anonKey){AD.ready=Promise.resolve();return}
 const readPublicCache=kind=>{try{const value=localStorage.getItem('ad.public.'+kind);if(!value)return[];const data=JSON.parse(value);if(Array.isArray(data))return data.filter(AD.isLive);console.warn('Ignoring invalid public '+kind+' cache.')}catch(e){console.warn('Could not read public '+kind+' cache:',e)}return[]};
-const T={team:'team_members',videos:'videos',series:'series',news:'news_articles'},cache={team:[],videos:readPublicCache('videos'),series:[],news:readPublicCache('news')},extra={slides:[],sections:[],settings:[]},publicCache={news:cache.news,videos:cache.videos};let cats=[];
+const readTeamCache=()=>{try{const value=localStorage.getItem('ad.public.team');if(!value)return[];const data=JSON.parse(value);if(Array.isArray(data))return data.filter(member=>member&&typeof member==='object');console.warn('Ignoring invalid public team cache.')}catch(e){console.warn('Could not read public team cache:',e)}return[]};
+const T={team:'team_members',videos:'videos',series:'series',news:'news_articles'},cache={team:readTeamCache(),videos:readPublicCache('videos'),series:[],news:readPublicCache('news')},extra={slides:[],sections:[],settings:[]},publicCache={team:cache.team,news:cache.news,videos:cache.videos};let cats=[];
 const readiness={};
 for(const kind of ['news','videos']){let resolve;const promise=new Promise(r=>{resolve=r});readiness[kind]={promise,resolve};AD[kind+'Ready']=promise}
 AD.publicCache=publicCache;
@@ -15,6 +16,10 @@ const load=async()=>{
     try{
       const {data,error}=await AD.sb.from(table).select('data');if(error)throw error;
       cache[k]=data.map(r=>r.data);
+      if(k==='team'){
+        publicCache.team=cache.team.filter(member=>member&&member.active);
+        try{localStorage.setItem('ad.public.team',JSON.stringify(publicCache.team))}catch(e){console.warn('Could not cache public team data:',e)}
+      }
       if(k==='news'||k==='videos'){
         publicCache[k]=cache[k].filter(AD.isLive);
         try{localStorage.setItem('ad.public.'+k,JSON.stringify(publicCache[k]))}catch(e){console.warn('Could not cache public '+k+' data:',e)}
