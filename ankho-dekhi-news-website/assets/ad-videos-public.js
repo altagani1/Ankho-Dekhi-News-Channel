@@ -38,20 +38,33 @@ if(page==='watch'){
     document.title=v.title+' | Ankho Dekhi';
     const s=v.seriesId?AD.publicSeries().find(x=>x.id===v.seriesId):null,eps=s?s.eps:[],i=eps.findIndex(e=>e.id===v.id),prev=eps[i-1],next=eps[i+1];
     const auto=q.get('auto')==='1',web=/^https?:$/.test(location.protocol);
-    const src='https://www.youtube-nocookie.com/embed/'+v.youtubeVideoId+'?enablejsapi=1&rel=0&playsinline=1'+(auto?'&autoplay=1':'')+(web?'&origin='+encodeURIComponent(location.origin):'');
-    const frame=h('iframe',{id:'ytframe',src,title:v.title,allow:'accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen',allowfullscreen:true,referrerpolicy:'strict-origin-when-cross-origin'});
+    const player=h('div',{class:'player'});
     const autoBox=h('input',{type:'checkbox',id:'autoNext',checked:sessionStorage.getItem('ad.auto')==='1'||auto});
     autoBox.addEventListener('change',()=>sessionStorage.setItem('ad.auto',autoBox.checked?'1':'0'));
     const nb=(e,t)=>e?h('a',{class:'redbtn',href:watchUrl(e)},t):h('span',{class:'vbtn-off','aria-disabled':'true'},t);
     const share=encodeURIComponent(location.href);
     const side=s?h('aside',{class:'vlist'},h('h2',{},s.title),h('ol',{},eps.map((e,n)=>h('li',{class:e.id===v.id?'now':''},h('a',{href:watchUrl(e),'aria-current':e.id===v.id?'true':null},h('b',{},'Ep '+(e.episodeNumber||n+1)),h('span',{},e.title)))))):null;
-    root.replaceChildren(h('div',{class:'watch'},h('div',{class:'wmain'},h('div',{class:'player'},frame),
+    const activate=()=>{
+      const src='https://www.youtube-nocookie.com/embed/'+v.youtubeVideoId+'?enablejsapi=1&rel=0&playsinline=1'+(auto?'&autoplay=1':'')+(web?'&origin='+encodeURIComponent(location.origin):'');
+      player.replaceChildren(h('iframe',{id:'ytframe',src,title:v.title,allow:'accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen',allowfullscreen:true,referrerpolicy:'strict-origin-when-cross-origin'}));
+      if(!next)return;
+      const init=()=>{try{if(document.getElementById('ytframe'))new YT.Player('ytframe',{events:{onStateChange:e=>{if(e.data===0&&autoBox.checked)location.href=watchUrl(next)+'&auto=1'}}})}catch(x){}};
+      if(window.YT&&YT.Player)init();
+      else{
+        const apiUrl='https://www.youtube.com/iframe_api',existing=document.querySelector('script[src="'+apiUrl+'"]');
+        const previous=window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady=()=>{if(previous)previous();init()};
+        if(!existing)document.head.append(h('script',{src:apiUrl,async:true}));
+      }
+    };
+    if(auto)activate();
+    else player.append(h('button',{class:'player-poster',type:'button','aria-label':'Play '+v.title,onclick:activate},
+      h('img',{src:thumb(v),alt:'',fetchpriority:'high',decoding:'async'}),h('span',{'aria-hidden':'true'},'▶')));
+    root.replaceChildren(h('div',{class:'watch'},h('div',{class:'wmain'},player,
       h('small',{},s?s.title+' · Episode '+(v.episodeNumber||i+1):(v.category||'')),h('h1',{},v.title),
       s?h('div',{class:'wnav'},nb(prev,'‹ Previous episode'),nb(next,'Next episode ›'),next?h('label',{class:'autonext'},autoBox,' Play next episode automatically'):null):null,
       v.description?h('p',{class:'wdesc'},v.description):null,
       h('div',{class:'wshare'},h('span',{},'Share:'),h('a',{href:'https://www.facebook.com/sharer/sharer.php?u='+share,target:'_blank',rel:'noopener'},'Facebook'),h('a',{href:'https://twitter.com/intent/tweet?url='+share+'&text='+encodeURIComponent(v.title),target:'_blank',rel:'noopener'},'X / Twitter'),h('a',{href:v.youtubeUrl,target:'_blank',rel:'noopener'},'Open on YouTube'))),side));
-    if(next){const init=()=>{try{new YT.Player('ytframe',{events:{onStateChange:e=>{if(e.data===0&&autoBox.checked)location.href=watchUrl(next)+'&auto=1'}}})}catch(x){}};
-      if(window.YT&&YT.Player)init();else{window.onYouTubeIframeAPIReady=init;document.head.append(h('script',{src:'https://www.youtube.com/iframe_api'}))}}
   }
 }
 });

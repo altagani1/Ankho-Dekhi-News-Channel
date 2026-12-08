@@ -26,9 +26,9 @@ if(root&&root.dataset.npage==='article'){
   else{document.title=(n.seoTitle||n.title)+' | Ankho Dekhi';
     const meta=(k,v,p)=>{if(!v)return;const m=document.createElement('meta');m.setAttribute(p?'property':'name',k);m.content=v;document.head.append(m)};
     meta('description',n.metaDescription||n.excerpt);meta('og:title',n.seoTitle||n.title,1);meta('og:description',n.metaDescription||n.excerpt,1);if(/^https:/.test(n.heroImage||''))meta('og:image',n.heroImage,1);
-    const body=h('div',{class:'abody'});body.innerHTML=AD.sanitize(n.body);const sh=encodeURIComponent(location.href);
+    const body=h('div',{class:'abody'});body.innerHTML=AD.sanitize(n.body);body.querySelectorAll('img').forEach(image=>{image.loading='lazy';image.decoding='async'});const sh=encodeURIComponent(location.href);
     root.replaceChildren(h('article',{class:'article'},h('small',{class:'acat'},n.category),h('h1',{},n.title),h('p',{class:'ameta'},[n.author,date(n)].filter(Boolean).join(' · ')),
-      n.heroImage?h('img',{class:'ahero',src:n.heroImage,alt:''}):null,body,
+      n.heroImage?h('img',{class:'ahero',src:n.heroImage,alt:'',fetchpriority:'high',decoding:'async'}):null,body,
       n.tags&&n.tags.length?h('p',{class:'ameta'},n.tags.map(t=>'#'+t).join('  ')):null,
       h('div',{class:'wshare'},h('span',{},'Share:'),h('a',{href:'https://www.facebook.com/sharer/sharer.php?u='+sh,target:'_blank',rel:'noopener'},'Facebook'),h('a',{href:'https://twitter.com/intent/tweet?url='+sh+'&text='+encodeURIComponent(n.title),target:'_blank',rel:'noopener'},'X / Twitter'),h('a',{href:'https://wa.me/?text='+encodeURIComponent(n.title+' '+location.href),target:'_blank',rel:'noopener'},'WhatsApp'))))}
 }

@@ -28,10 +28,11 @@ const entityRepo=(kind,table,key,toRow)=>({
   get(id){return extra[kind].find(x=>x.id===id)},
   upsert(o){const i=extra[kind].findIndex(x=>x.id===o.id);i<0?extra[kind].push(o):extra[kind][i]=o;AD.sb.from(table).upsert(toRow(o)).then(({error})=>error&&fail(error));return true},
   async upsertPersisted(o){
-    const {error}=await AD.sb.from(table).upsert(toRow(o));
+    const {data,error}=await AD.sb.from(table).upsert(toRow(o)).select('*').single();
     if(error)throw error;
-    const i=extra[kind].findIndex(x=>x.id===o.id);
-    if(i<0)extra[kind].push(o);else extra[kind][i]=o;
+    const saved=kind==='settings'?{id:data.key,key:data.key,value:data.value}:o;
+    const i=extra[kind].findIndex(x=>x.id===saved.id);
+    if(i<0)extra[kind].push(saved);else extra[kind][i]=saved;
     return true;
   },
   remove(id){extra[kind]=extra[kind].filter(x=>x.id!==id);AD.sb.from(table).delete().eq(key,id).then(({error})=>error&&fail(error));return true},

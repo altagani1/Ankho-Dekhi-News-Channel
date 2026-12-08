@@ -57,12 +57,12 @@
    const configured=window.AD?.homepage?.slides.list().filter(s=>s.enabled).sort((a,b)=>a.position-b.position)||[];
    if(configured.length){
      const track=slider.querySelector('.banner-slides'),dotBox=slider.querySelector('.banner-dots');
-     track.replaceChildren(...configured.map(item=>{
+     track.replaceChildren(...     configured.map((item,index)=>{
        const link=document.createElement('a');link.className='banner-slide';
        const href=item.link||'latest.html';
        if(/^(https?:\/\/|\/|[a-z0-9_-]+\.html(?:[?#]|$))/i.test(href))link.href=href;else link.href='latest.html';
        link.setAttribute('aria-label',item.title||'विशेष खबर');
-       const image=document.createElement('img');image.src=item.image;image.alt=item.title||'Ankho Dekhi विशेष खबर';link.append(image);return link;
+       const image=document.createElement('img');image.src=item.image;image.alt=item.title||'Ankho Dekhi विशेष खबर';image.decoding='async';if(index===0)image.fetchPriority='high';else image.loading='lazy';link.append(image);return link;
      }));
      dotBox.replaceChildren(...configured.map((_,i)=>{const dot=document.createElement('button');dot.type='button';dot.setAttribute('aria-label','स्लाइड '+(i+1));return dot}));
    }
@@ -93,6 +93,7 @@
    const photo=document.createElement('img');
    photo.src=member.photo||'assets/ankho-dekhi-logo.jpg';
    photo.alt=member.name||'Ankho Dekhi team member';
+   photo.loading='lazy';photo.decoding='async';
    if(home){
      const info=document.createElement('div');info.className='team-person-info';
      const role=document.createElement('span');role.textContent=member.role||'TEAM MEMBER';
@@ -125,7 +126,7 @@
        const ownerPhoto=document.getElementById('homeOwnerPhoto');
        const ownerName=document.getElementById('homeOwnerName');
        const ownerRole=document.getElementById('homeOwnerRole');
-       if(ownerPhoto){ownerPhoto.src=owner.photo||'assets/channel-portrait.jpg';ownerPhoto.alt=owner.name||'Ankho Dekhi founder'}
+       if(ownerPhoto){ownerPhoto.src=owner.photo||'assets/channel-portrait.jpg';ownerPhoto.alt=owner.name||'Ankho Dekhi founder';ownerPhoto.loading='lazy';ownerPhoto.decoding='async'}
        if(ownerName)ownerName.textContent=owner.name||'Er. Quosar Alam';
        if(ownerRole)ownerRole.textContent=owner.role||'Founder / Owner — Ankho Dekhi';
      }

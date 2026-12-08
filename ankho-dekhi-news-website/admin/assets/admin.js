@@ -371,8 +371,9 @@ function slideForm(slide,done){
       if(AD.mode==='supabase'){
         if(f.size>5*1024*1024)throw new Error('Image is larger than 5 MB.');
         if(!/^image\/(jpeg|png|webp)$/.test(f.type))throw new Error('Use a JPG, PNG or WebP image.');
-        const ext={ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[f.type],path='homepage/'+AD.uid('slide')+'.'+ext;
-        const {data, error:uploadError}=await AD.sb.storage.from('media').upload(path,f,{contentType:f.type,upsert:false});
+        const compressed=await fileToDataURL(f,1400),blob=await(await fetch(compressed)).blob();
+        const path='homepage/'+AD.uid('slide')+'.jpg';
+        const {data, error:uploadError}=await AD.sb.storage.from('media').upload(path,blob,{contentType:'image/jpeg',upsert:false});
         if(uploadError)throw uploadError;
         image=AD.sb.storage.from('media').getPublicUrl(data.path).data.publicUrl;
       }else image=await fileToDataURL(f,1400);
@@ -430,20 +431,23 @@ function settingsPage(){
   };
   draw();
   const error=h('div',{class:'err',role:'alert'});
+  const saveButton=h('button',{class:'btn red',type:'submit',style:'margin-top:12px'},'Save social links');
   return h('form',{onsubmit:async e=>{
     e.preventDefault();error.textContent='';
     const cleaned=links.map(x=>({platform:(x.platform||'').trim(),title:(x.title||'').trim(),url:(x.url||'').trim()}));
     for(const item of cleaned){let u;try{u=new URL(item.url)}catch{error.textContent='Enter a valid social profile URL.';return}
       if(!item.platform||!item.title||u.protocol!=='https:'){error.textContent='Each link needs a platform, display title and HTTPS URL.';return}}
     try{
+      saveButton.disabled=true;saveButton.textContent='Saving…';
       await AD.settings.upsertPersisted({id:'social_links',key:'social_links',value:cleaned});
       saved(true);
     }catch(saveError){error.textContent='Could not save social links: '+(saveError.message||saveError)}
+    finally{saveButton.disabled=false;saveButton.textContent='Save social links'}
   }},
     h('div',{class:'head'},h('div',{},h('h1',{},'Website settings'),h('p',{},'Manage each social profile’s URL, platform and title shown on the website.'))),
     h('div',{class:'card'},h('h2',{},'Social links'),rows,
       h('div',{class:'ops'},h('button',{class:'btn',type:'button',onclick:()=>{links.push({platform:'',title:'',url:''});draw()}},'Add social link')),
-      error,h('button',{class:'btn red',type:'submit',style:'margin-top:12px'},'Save social links')));
+      error,saveButton));
 }
 async function accountsPage(){
   if(AD.mode!=='supabase')return h('p',{class:'warn card'},'Account management is available only when this admin is connected to Supabase.');
