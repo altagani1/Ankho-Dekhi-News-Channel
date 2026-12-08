@@ -7,13 +7,22 @@ const T={team:'team_members',videos:'videos',series:'series',news:'news_articles
 const fail=e=>{console.error(e);AD.onError&&AD.onError('Server error: '+(e.message||e))};
 const lib=()=>new Promise((res,rej)=>{if(window.supabase)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';s.onload=res;s.onerror=()=>rej(new Error('Could not load the Supabase library'));document.head.append(s)});
 const load=async()=>{
-  for(const k in T){try{const {data,error}=await AD.sb.from(T[k]).select('data');if(error)throw error;cache[k]=data.map(r=>r.data)}catch(e){fail(new Error('Could not load '+T[k]+': '+(e.message||e)+' (did you run the SQL migrations?)'))}}
+  await Promise.all(Object.entries(T).map(async([k,table])=>{
+    try{const {data,error}=await AD.sb.from(table).select('data');if(error)throw error;cache[k]=data.map(r=>r.data)}
+    catch(e){fail(new Error('Could not load '+table+': '+(e.message||e)+' (did you run the SQL migrations?)'))}
+  }));
   const c=await AD.sb.from('categories').select('name').order('name');if(!c.error&&c.data.length)cats=c.data.map(r=>r.name);
-  for(const [kind,table,decode] of [
+  const extras=[
     ['slides','homepage_slides',r=>({...r,newsId:r.news_id})],
     ['sections','homepage_sections',r=>({id:r.key,key:r.key,visible:r.visible,position:r.position})],
     ['settings','site_settings',r=>({id:r.key,key:r.key,value:r.value})]
-  ]){const {data,error}=await AD.sb.from(table).select('*');if(error){fail(new Error('Could not load '+table+': '+error.message));continue}extra[kind]=data.map(decode)}};
+  ];
+  await Promise.all(extras.map(async([kind,table,decode])=>{
+    const {data,error}=await AD.sb.from(table).select('*');
+    if(error){fail(new Error('Could not load '+table+': '+error.message));return}
+    extra[kind]=data.map(decode)
+  }));
+};
 const entityRepo=(kind,table,key,toRow)=>({
   list:()=>extra[kind].slice(),
   get(id){return extra[kind].find(x=>x.id===id)},
@@ -45,12 +54,27 @@ const entityRepo=(kind,table,key,toRow)=>({
     if(ch.length)AD.sb.from(table).upsert(ch).then(({error})=>error&&fail(error));
     if(gone.length)AD.sb.from(table).delete().in(key,gone).then(({error})=>error&&fail(error));return true}});
 const repo=k=>({
-  list:()=>cache[k].slice(),
-  get(id){return cache[k].find(x=>x.id===id)},
+  list:()=>cache[k].map(x=>k==='team'?{...x}:x),
+  get(id){const item=cache[k].find(x=>x.id===id);return k==='team'&&item?{...item}:item},
   upsert(o){const i=cache[k].findIndex(x=>x.id===o.id);i<0?cache[k].push(o):cache[k][i]=o;AD.sb.from(T[k]).upsert({id:o.id,data:o}).then(({error})=>error&&fail(error));return true},
   remove(id){cache[k]=cache[k].filter(x=>x.id!==id);AD.sb.from(T[k]).delete().eq('id',id).then(({error})=>error&&fail(error));return true},
+  async saveAllAsync(a){
+    const old=new Map(cache[k].map(x=>[x.id,JSON.stringify(x)])),ids=new Set(a.map(x=>x.id));
+    const ch=a.filter(x=>old.get(x.id)!==JSON.stringify(x)).map(x=>({id:x.id,data:x}));
+    const gone=[...old.keys()].filter(id=>!ids.has(id));
+    if(ch.length){const {error}=await AD.sb.from(T[k]).upsert(ch);if(error)throw error}
+    if(gone.length){const {error}=await AD.sb.from(T[k]).delete().in('id',gone);if(error)throw error}
+    cache[k]=a.map(x=>k==='team'?{...x}:x);
+    return true;
+  },
+  async removeAsync(id){
+    const {error}=await AD.sb.from(T[k]).delete().eq('id',id);
+    if(error)throw error;
+    cache[k]=cache[k].filter(x=>x.id!==id);
+    return true;
+  },
   saveAll(a){const old=new Map(cache[k].map(x=>[x.id,JSON.stringify(x)])),ids=new Set(a.map(x=>x.id));
-    const ch=a.filter(x=>old.get(x.id)!==JSON.stringify(x)).map(x=>({id:x.id,data:x})),gone=[...old.keys()].filter(i=>!ids.has(i));cache[k]=a;
+    const ch=a.filter(x=>old.get(x.id)!==JSON.stringify(x)).map(x=>({id:x.id,data:x})),gone=[...old.keys()].filter(i=>!ids.has(i));    cache[k]=a.map(x=>k==='team'?{...x}:x);
     if(ch.length)AD.sb.from(T[k]).upsert(ch).then(({error})=>error&&fail(error));
     if(gone.length)AD.sb.from(T[k]).delete().in('id',gone).then(({error})=>error&&fail(error));return true}});
 AD.ready=(async()=>{

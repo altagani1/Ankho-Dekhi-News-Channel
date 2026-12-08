@@ -42,10 +42,10 @@ async function seedTeam(){
   if(AD.hasTeam())return;
   const r=await fetch('../data/team.json');if(!r.ok)throw new Error('Could not load the initial team list.');
   const d=await r.json();if(!Array.isArray(d.team))throw new Error('The initial team list is invalid.');
-  if(!AD.team.saveAll(d.team.map((m,i)=>({id:AD.uid('tm'),name:m.name,role:m.role,bio:m.bio||'',photo:m.photo||'',position:i+1,is_owner:!!m.is_owner,active:true}))))throw new Error('Could not save the initial team list.');
+  await AD.team.saveAllAsync(d.team.map((m,i)=>({id:AD.uid('tm'),name:m.name,role:m.role,bio:m.bio||'',photo:m.photo||'',position:i+1,is_owner:!!m.is_owner,active:true})));
 }
 const orderedTeam=()=>AD.team.list().sort((a,b)=>(+!!b.is_owner)-(+!!a.is_owner)||((+a.position||0)-(+b.position||0)));
-const saveTeamOrder=ids=>{
+const saveTeamOrder=async ids=>{
   const all=AD.team.list(),byId=new Map(all.map(m=>[m.id,m]));
   const owner=all.find(m=>m.is_owner);
   if(owner)owner.position=0;
@@ -60,20 +60,31 @@ const saveTeamOrder=ids=>{
   all.forEach(m=>{
     if(!m.is_owner&&!seen.has(m.id))m.position=position++;
   });
-  const ok=AD.team.saveAll(all);
-  saved(ok);
-  return ok;
+  await AD.team.saveAllAsync(all);
+  saved(true);
 };
-const setTeamPosition=(id,desired)=>{
+const setTeamPosition=async(id,desired)=>{
   const all=AD.team.list(),member=all.find(m=>m.id===id);
   if(!member||member.is_owner)return;
   const members=orderedTeam().filter(m=>!m.is_owner&&m.id!==id);
   const target=Math.max(1,Math.min(members.length+1,Math.round(+desired||1)));
   members.splice(target-1,0,member);
-  saveTeamOrder([...(all.filter(m=>m.is_owner).map(m=>m.id)),...members.map(m=>m.id)]);
+  await saveTeamOrder([...(all.filter(m=>m.is_owner).map(m=>m.id)),...members.map(m=>m.id)]);
 };
 async function team(){
-  await seedTeam();const root=h('div');let editing=null;
+  await AD.ready;await seedTeam();const root=h('div');let editing=null;
+  const all=AD.team.list();
+  const ordered=orderedTeam();
+  const byId=new Map(all.map(m=>[m.id,m]));
+  let position=1,needsNormalization=false;
+  ordered.forEach(item=>{
+    const m=byId.get(item.id);
+    if(!m)return;
+    const expected=m.is_owner?0:position++;
+    if((+m.position||0)!==expected){m.position=expected;needsNormalization=true}
+  });
+  if(needsNormalization)await AD.team.saveAllAsync(all);
+  const saveError=e=>toast('Could not save team changes: '+(e.message||e),true);
   const draw=()=>{
     const list=orderedTeam(),ids=list.map(m=>m.id);
     const ul=h('ul',{class:'sort'},list.map(m=>h('li',{draggable:!m.is_owner,'data-id':m.id},
@@ -81,13 +92,13 @@ async function team(){
       m.photo?h('img',{class:'avatar',src:photoSrc(m.photo),alt:''}):h('span',{class:'avatar','aria-hidden':'true'},initials(m.name)),
       h('div',{class:'grow'},h('b',{},m.name),h('div',{class:'hint'},m.role+(m.is_owner?' (owner, pinned first)':''))),
       pill(m.active?'published':'off'),
-      h('input',{class:'num',type:'number',min:1,value:m.is_owner?1:(m.position||1),'aria-label':'Position of '+m.name,disabled:m.is_owner,onchange:e=>{setTeamPosition(m.id,e.target.value);draw()}}),
-      h('button',{class:'btn sm','aria-label':'Move up',disabled:m.is_owner,onclick:()=>{saveTeamOrder(move(ids,m.id,-1));draw()}},'↑'),
-      h('button',{class:'btn sm','aria-label':'Move down',disabled:m.is_owner,onclick:()=>{saveTeamOrder(move(ids,m.id,1));draw()}},'↓'),
+      h('input',{class:'num',type:'number',min:1,value:m.is_owner?1:(m.position||1),'aria-label':'Position of '+m.name,disabled:m.is_owner,onchange:async e=>{try{await setTeamPosition(m.id,e.target.value);draw()}catch(error){saveError(error);draw()}}}),
+      h('button',{class:'btn sm','aria-label':'Move up',disabled:m.is_owner,onclick:async()=>{try{await saveTeamOrder(move(ids,m.id,-1));draw()}catch(e){saveError(e)}}},'↑'),
+      h('button',{class:'btn sm','aria-label':'Move down',disabled:m.is_owner,onclick:async()=>{try{await saveTeamOrder(move(ids,m.id,1));draw()}catch(e){saveError(e)}}},'↓'),
       h('button',{class:'btn sm',onclick:()=>{editing=m;draw();scrollTo(0,0)}},'Edit'),
-      h('button',{class:'btn sm',onclick:()=>{const all=AD.team.list();const x=all.find(y=>y.id===m.id);x.active=!x.active;saved(AD.team.saveAll(all));draw()}},m.active?'Deactivate':'Reactivate'),
-      h('button',{class:'btn sm danger',onclick:()=>{if(confirm('Delete '+m.name+' permanently? This cannot be undone.')){saved(AD.team.remove(m.id));draw()}}},'Delete'))));
-    sortable(ul,newIds=>{saveTeamOrder(newIds);draw()});
+      h('button',{class:'btn sm',onclick:async()=>{try{const records=AD.team.list();const x=records.find(y=>y.id===m.id);x.active=!x.active;await AD.team.saveAllAsync(records);saved(true);draw()}catch(e){saveError(e)}}},m.active?'Deactivate':'Reactivate'),
+      h('button',{class:'btn sm danger',onclick:async()=>{if(!confirm('Delete '+m.name+' permanently? This cannot be undone.'))return;try{await AD.team.removeAsync(m.id);saved(true);draw()}catch(e){saveError(e)}}},'Delete'))));
+    sortable(ul,async newIds=>{try{await saveTeamOrder(newIds);draw()}catch(e){saveError(e);draw()}});
     root.replaceChildren(...[h('div',{class:'head'},h('div',{},h('h1',{},'Our team'),h('p',{},'Owner is pinned first; others follow position order. Drag rows, use arrows, or type a position.')),
       editing?null:h('button',{class:'btn red',onclick:()=>{editing={};draw()}},'Add member')),
       editing?teamForm(editing,()=>{editing=null;draw()}):null,
@@ -102,11 +113,13 @@ function teamForm(m,done){
   const act=h('input',{id:'ta',type:'checkbox',checked:m.active!==false,style:'width:auto;min-height:0'}),own=h('input',{id:'to',type:'checkbox',checked:!!m.is_owner,style:'width:auto;min-height:0',disabled:role!==SA});
   const pv=h('img',{class:'avatar',alt:'',src:photoSrc(photo),hidden:!photo}),err=h('div',{class:'err',role:'alert'});
   const file=h('input',{id:'tp',type:'file',accept:'image/jpeg,image/png,image/webp',onchange:async e=>{const f=e.target.files[0];if(!f)return;try{photo=await fileToDataURL(f);pv.src=photo;pv.hidden=false;err.textContent=''}catch(x){err.textContent=x.message}}});
-  return h('form',{class:'card',novalidate:true,onsubmit:e=>{e.preventDefault();
+  return h('form',{class:'card',novalidate:true,onsubmit:async e=>{e.preventDefault();
     if(!name.value.trim()||!role_.value.trim()){err.textContent='Name and designation are required.';return}
-    let all=AD.team.list();const rec={id:m.id||AD.uid('tm'),name:name.value.trim(),role:role_.value.trim(),bio:bio.value.trim(),photo,position:m.position||all.length+1,is_owner:own.checked,active:act.checked};
+    let all=AD.team.list();const rec={id:m.id||AD.uid('tm'),name:name.value.trim(),role:role_.value.trim(),bio:bio.value.trim(),photo,position:m.position||all.filter(x=>!x.is_owner).length+1,is_owner:own.checked,active:act.checked};
     if(rec.is_owner)all=all.map(x=>({...x,is_owner:false}));
-    const i=all.findIndex(x=>x.id===rec.id);i<0?all.push(rec):all[i]=rec;saved(AD.team.saveAll(all));done()}},
+    const i=all.findIndex(x=>x.id===rec.id);i<0?all.push(rec):all[i]=rec;
+    try{await AD.team.saveAllAsync(all);saved(true);done()}catch(x){err.textContent='Could not save team changes: '+(x.message||x)}
+  }},
     h('h2',{},isNew?'Add team member':'Edit '+m.name),
     h('div',{class:'row'},lab('tn','Name',name),lab('tr','Designation',role_)),
     lab('tb','Biography',bio),lab('tp','Profile photo (JPG, PNG or WebP)',file,'Stored in this browser, resized to 480 px. No photo shows an initials placeholder.'),pv,

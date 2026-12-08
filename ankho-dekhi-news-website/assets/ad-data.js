@@ -50,9 +50,11 @@ async function fetchOEmbed(canonical){
 const repo=(key,seed)=>({
   list:()=>read(key,seed?seed():[]),
   saveAll:a=>write(key,a),
+  async saveAllAsync(a){if(!write(key,a))throw new Error('Could not save data in this browser.');return true},
   get(id){return this.list().find(x=>x.id===id)},
   upsert(o){const a=this.list(),i=a.findIndex(x=>x.id===o.id);i<0?a.push(o):a[i]=o;return write(key,a)},
-  remove(id){return write(key,this.list().filter(x=>x.id!==id))}
+  remove(id){return write(key,this.list().filter(x=>x.id!==id))},
+  async removeAsync(id){if(!write(key,this.list().filter(x=>x.id!==id)))throw new Error('Could not save data in this browser.');return true}
 });
 
 const DEFAULT_CATS=['Breaking News','Political News','Ground Report','Exclusive Interview','Special Investigation','Bihar News','Seemanchal News','National News','International News','Entertainment','Ankho Dekhi Special'];
