@@ -85,6 +85,6 @@ const liveNews=()=>window.AD.news.list().filter(isLive).sort((a,b)=>(b.published
 window.AD={sanitize,NEWS_CATS,news,liveNews,read,write,uid,slugify,parseYouTube,fetchOEmbed,team,videos,series,cats,episodes,isLive,homepage,settings,
   hasTeam:()=>localStorage.getItem(NS+'team')!==null,
   teamPublic(){ if(!this.hasTeam())return null;
-    return team.list().filter(m=>m.active).sort((x,y)=>(+!!y.is_owner)-(+!!x.is_owner)||x.position-y.position)},
+    return team.list().filter(m=>m.active).sort((x,y)=>(+!!y.is_owner)-(+!!x.is_owner)||((+x.position||0)-(+y.position||0)))},
   publicSeries(){return window.AD.series.list().filter(s=>s.status==='published').map(s=>({...s,eps:episodes(s.id,true)})).filter(s=>s.eps.length).sort(byPos)}};
 })();

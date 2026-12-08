@@ -19,6 +19,28 @@ const entityRepo=(kind,table,key,toRow)=>({
   get(id){return extra[kind].find(x=>x.id===id)},
   upsert(o){const i=extra[kind].findIndex(x=>x.id===o.id);i<0?extra[kind].push(o):extra[kind][i]=o;AD.sb.from(table).upsert(toRow(o)).then(({error})=>error&&fail(error));return true},
   remove(id){extra[kind]=extra[kind].filter(x=>x.id!==id);AD.sb.from(table).delete().eq(key,id).then(({error})=>error&&fail(error));return true},
+  async removePersisted(id){
+    const item=extra[kind].find(x=>x.id===id);
+    if(!item)return{recordDeleted:false,imageDeleted:false};
+    let imagePath='';
+    if(kind==='slides'&&item.image){
+      try{
+        const url=new URL(item.image),project=new URL(C.url),prefix='/storage/v1/object/public/media/';
+        if(url.origin===project.origin&&url.pathname.startsWith(prefix)){
+          const path=decodeURIComponent(url.pathname.slice(prefix.length)),parts=path.split('/');
+          if(parts[0]==='homepage'&&parts.every(part=>part&&part!=='.'&&part!=='..'))imagePath=path;
+        }
+      }catch(e){throw new Error('Could not validate the uploaded slide image URL.')}
+    }
+    const {error}=await AD.sb.from(table).delete().eq(key,id);
+    if(error)throw error;
+    extra[kind]=extra[kind].filter(x=>x.id!==id);
+    if(imagePath){
+      const {error:storageError}=await AD.sb.storage.from('media').remove([imagePath]);
+      if(storageError)throw new Error('Slide record deleted, but its uploaded image could not be deleted from Supabase Storage: '+storageError.message);
+    }
+    return{recordDeleted:true,imageDeleted:!!imagePath};
+  },
   saveAll(a){const old=new Map(extra[kind].map(x=>[x.id,JSON.stringify(x)])),ids=new Set(a.map(x=>x.id));const ch=a.filter(x=>old.get(x.id)!==JSON.stringify(x)).map(toRow),gone=[...old.keys()].filter(i=>!ids.has(i));extra[kind]=a;
     if(ch.length)AD.sb.from(table).upsert(ch).then(({error})=>error&&fail(error));
     if(gone.length)AD.sb.from(table).delete().in(key,gone).then(({error})=>error&&fail(error));return true}});
@@ -41,7 +63,7 @@ AD.ready=(async()=>{
     settings:entityRepo('settings','site_settings','key',o=>({key:o.key||o.id,value:o.value})),
     cats:{list:()=>cats.length?cats:AD.cats.list(),add(n){if(!cats.includes(n))cats.push(n);AD.sb.from('categories').upsert({name:n}).then(({error})=>error&&fail(error));return true}},
     hasTeam:()=>cache.team.length>0,
-    teamPublic(){return cache.team.length?cache.team.filter(m=>m.active).sort((x,y)=>(+!!y.is_owner)-(+!!x.is_owner)||x.position-y.position):null},
+    teamPublic(){return cache.team.length?cache.team.filter(m=>m.active).sort((x,y)=>(+!!y.is_owner)-(+!!x.is_owner)||((+x.position||0)-(+y.position||0))):null},
     reload:load,
     async fetchOEmbed(canonical){const id=AD.parseYouTube(canonical).id;
       const {data,error}=await AD.sb.functions.invoke('youtube-metadata',{body:{videoId:id}});

@@ -44,20 +44,46 @@ async function seedTeam(){
   const d=await r.json();if(!Array.isArray(d.team))throw new Error('The initial team list is invalid.');
   if(!AD.team.saveAll(d.team.map((m,i)=>({id:AD.uid('tm'),name:m.name,role:m.role,bio:m.bio||'',photo:m.photo||'',position:i+1,is_owner:!!m.is_owner,active:true}))))throw new Error('Could not save the initial team list.');
 }
-const orderedTeam=()=>AD.team.list().sort((a,b)=>(+!!b.is_owner)-(+!!a.is_owner)||a.position-b.position);
-const saveTeamOrder=ids=>{const all=AD.team.list();ids.forEach((id,i)=>{const m=all.find(x=>x.id===id);if(m)m.position=i+1});saved(AD.team.saveAll(all))};
+const orderedTeam=()=>AD.team.list().sort((a,b)=>(+!!b.is_owner)-(+!!a.is_owner)||((+a.position||0)-(+b.position||0)));
+const saveTeamOrder=ids=>{
+  const all=AD.team.list(),byId=new Map(all.map(m=>[m.id,m]));
+  const owner=all.find(m=>m.is_owner);
+  if(owner)owner.position=0;
+  const seen=new Set(owner?[owner.id]:[]);
+  let position=1;
+  ids.forEach(id=>{
+    const m=byId.get(id);
+    if(!m||m.is_owner||seen.has(id))return;
+    m.position=position++;
+    seen.add(id);
+  });
+  all.forEach(m=>{
+    if(!m.is_owner&&!seen.has(m.id))m.position=position++;
+  });
+  const ok=AD.team.saveAll(all);
+  saved(ok);
+  return ok;
+};
+const setTeamPosition=(id,desired)=>{
+  const all=AD.team.list(),member=all.find(m=>m.id===id);
+  if(!member||member.is_owner)return;
+  const members=orderedTeam().filter(m=>!m.is_owner&&m.id!==id);
+  const target=Math.max(1,Math.min(members.length+1,Math.round(+desired||1)));
+  members.splice(target-1,0,member);
+  saveTeamOrder([...(all.filter(m=>m.is_owner).map(m=>m.id)),...members.map(m=>m.id)]);
+};
 async function team(){
   await seedTeam();const root=h('div');let editing=null;
   const draw=()=>{
     const list=orderedTeam(),ids=list.map(m=>m.id);
-    const ul=h('ul',{class:'sort'},list.map(m=>h('li',{draggable:true,'data-id':m.id},
+    const ul=h('ul',{class:'sort'},list.map(m=>h('li',{draggable:!m.is_owner,'data-id':m.id},
       h('span',{class:'grip','aria-hidden':'true'},'⠿'),
       m.photo?h('img',{class:'avatar',src:photoSrc(m.photo),alt:''}):h('span',{class:'avatar','aria-hidden':'true'},initials(m.name)),
       h('div',{class:'grow'},h('b',{},m.name),h('div',{class:'hint'},m.role+(m.is_owner?' (owner, pinned first)':''))),
       pill(m.active?'published':'off'),
-      h('input',{class:'num',type:'number',min:1,value:m.position,'aria-label':'Position of '+m.name,onchange:e=>{const all=AD.team.list();all.find(x=>x.id===m.id).position=Math.max(1,+e.target.value||1)-.5;AD.team.saveAll(all);saveTeamOrder(orderedTeam().map(x=>x.id));draw()}}),
-      h('button',{class:'btn sm','aria-label':'Move up',onclick:()=>{saveTeamOrder(move(ids,m.id,-1));draw()}},'↑'),
-      h('button',{class:'btn sm','aria-label':'Move down',onclick:()=>{saveTeamOrder(move(ids,m.id,1));draw()}},'↓'),
+      h('input',{class:'num',type:'number',min:1,value:m.is_owner?1:(m.position||1),'aria-label':'Position of '+m.name,disabled:m.is_owner,onchange:e=>{setTeamPosition(m.id,e.target.value);draw()}}),
+      h('button',{class:'btn sm','aria-label':'Move up',disabled:m.is_owner,onclick:()=>{saveTeamOrder(move(ids,m.id,-1));draw()}},'↑'),
+      h('button',{class:'btn sm','aria-label':'Move down',disabled:m.is_owner,onclick:()=>{saveTeamOrder(move(ids,m.id,1));draw()}},'↓'),
       h('button',{class:'btn sm',onclick:()=>{editing=m;draw();scrollTo(0,0)}},'Edit'),
       h('button',{class:'btn sm',onclick:()=>{const all=AD.team.list();const x=all.find(y=>y.id===m.id);x.active=!x.active;saved(AD.team.saveAll(all));draw()}},m.active?'Deactivate':'Reactivate'),
       h('button',{class:'btn sm danger',onclick:()=>{if(confirm('Delete '+m.name+' permanently? This cannot be undone.')){saved(AD.team.remove(m.id));draw()}}},'Delete'))));
@@ -297,7 +323,17 @@ function homepage(){
       h('button',{class:'btn sm','aria-label':'Move down',onclick:()=>{const ids=slides.map(x=>x.id);const next=move(ids,s.id,1);next.forEach((id,n)=>{slides.find(x=>x.id===id).position=n+1});saved(AD.homepage.slides.saveAll(slides));draw()}},'↓'),
       h('label',{},h('input',{type:'checkbox',checked:s.enabled,style:'width:auto;min-height:0',onchange:e=>{const all=AD.homepage.slides.list();all.find(x=>x.id===s.id).enabled=e.target.checked;saved(AD.homepage.slides.saveAll(all));draw()}}),' Enabled'),
       h('button',{class:'btn sm',onclick:()=>{editing=s;draw()}},'Edit'),
-      h('button',{class:'btn sm danger',onclick:()=>{if(confirm('Remove this homepage slide?')){saved(AD.homepage.slides.remove(s.id));draw()}}},'Remove'))));
+      h('button',{class:'btn sm danger',onclick:async()=>{
+        if(!confirm('Remove this homepage slide?'))return;
+        try{
+          if(AD.mode==='supabase'){
+            const result=await AD.homepage.slides.removePersisted(s.id);
+            toast(result.imageDeleted?'Slide and uploaded image deleted from Supabase.':'Slide deleted from Supabase.');
+          }else if(!AD.homepage.slides.remove(s.id))throw new Error('Could not remove the slide from this browser.');
+          else toast('Slide removed from this browser.');
+          draw();
+        }catch(e){toast('Delete failed: '+(e.message||e),true);draw()}
+      }},'Remove'))));
     sortable(slideList,ids=>{ids.forEach((id,i)=>{slides.find(s=>s.id===id).position=i+1});saved(AD.homepage.slides.saveAll(slides));draw()});
     root.replaceChildren(
       h('div',{class:'head'},h('div',{},h('h1',{},'Homepage manager'),h('p',{},'Manage the ticker, slides and visible section order. If no slides are enabled, the existing image slides remain as fallback.'))),
