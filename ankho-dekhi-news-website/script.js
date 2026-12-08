@@ -17,6 +17,7 @@
  const applySocialLinks=()=>{
    const setting=window.AD?.settings?.get('social_links');if(!Array.isArray(setting?.value))return;
    const icons={youtube:'youtube',facebook:'facebook',x:'x',twitter:'x',instagram:'instagram',tiktok:'tiktok',whatsapp:'whatsapp',telegram:'telegram',linkedin:'linkedin'};
+   const domains={youtube:['youtube.com','youtu.be'],facebook:['facebook.com','fb.com'],x:['x.com','twitter.com'],instagram:['instagram.com'],tiktok:['tiktok.com'],whatsapp:['whatsapp.com','wa.me'],telegram:['telegram.org','t.me'],linkedin:['linkedin.com','lnkd.in']};
    document.querySelectorAll('.social-links').forEach(box=>{
      box.replaceChildren(...setting.value.flatMap(item=>{
        if(!item||typeof item.platform!=='string'||typeof item.url!=='string')return[];
@@ -25,7 +26,9 @@
        const label=item.platform.trim(),title=typeof item.title==='string'&&item.title.trim()?item.title.trim():label;
        if(!label)return[];
        const key=label.toLowerCase().replace(/[^a-z]/g,'');
-       const icon=icons[key]||Object.keys(icons).filter(name=>name.length>1).find(name=>key.includes(name));
+       const host=url.hostname.toLowerCase();
+       const icon=icons[key]||Object.keys(icons).filter(name=>name.length>1).find(name=>key.includes(name))||
+         Object.keys(domains).find(name=>domains[name].some(domain=>host===domain||host.endsWith('.'+domain)));
        const link=document.createElement('a');link.className='social-link '+(icon?'social-'+icon:'social-custom');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
        const mark=document.createElement('span');mark.className='social-icon';
        if(icon){const image=document.createElement('img');image.src='assets/social-icons/'+icon+'.svg';image.alt='';image.onerror=()=>{mark.textContent=label.slice(0,1).toUpperCase()};mark.append(image)}

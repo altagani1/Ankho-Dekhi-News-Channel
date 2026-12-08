@@ -406,7 +406,7 @@ function slideForm(slide,done){
 /* ---------- Website settings ---------- */
 function settingsPage(){
   const platforms=['YouTube','Facebook','X','Instagram','TikTok','WhatsApp','Telegram','LinkedIn'];
-  const current=AD.settings.get('social_links'),links=Array.isArray(current?.value)?current.value.map(x=>({...x})):[
+  const current=AD.settings.get('social_links'),links=Array.isArray(current?.value)?current.value.map(x=>({...x,title:x.title||x.platform||''})):[
     {platform:'Facebook',title:'Ankho Dekhi',url:'https://www.facebook.com/AnkhoDekh02'},
     {platform:'YouTube',title:'Ankho Dekhi',url:'https://youtube.com/@ankhodekhi'},
     {platform:'X',title:'Ankho Dekhi',url:'https://x.com/AnkhoDekhi'}
@@ -435,8 +435,12 @@ function settingsPage(){
   return h('form',{onsubmit:async e=>{
     e.preventDefault();error.textContent='';
     const cleaned=links.map(x=>({platform:(x.platform||'').trim(),title:(x.title||'').trim(),url:(x.url||'').trim()}));
-    for(const item of cleaned){let u;try{u=new URL(item.url)}catch{error.textContent='Enter a valid social profile URL.';return}
-      if(!item.platform||!item.title||u.protocol!=='https:'){error.textContent='Each link needs a platform, display title and HTTPS URL.';return}}
+    for(const item of cleaned){
+      let u;try{u=new URL(item.url)}catch{error.textContent='Enter a valid social profile URL.';return}
+      if(!item.platform){error.textContent='Choose a platform for each link.';return}
+      if(!item.title){error.textContent='Enter a display title for each link.';return}
+      if(u.protocol!=='https:'){error.textContent='Each social profile URL must start with https://.';return}
+    }
     try{
       saveButton.disabled=true;saveButton.textContent='Saving…';
       await AD.settings.upsertPersisted({id:'social_links',key:'social_links',value:cleaned});
