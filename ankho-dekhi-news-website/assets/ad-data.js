@@ -53,6 +53,7 @@ const repo=(key,seed)=>({
   async saveAllAsync(a){if(!write(key,a))throw new Error('Could not save data in this browser.');return true},
   get(id){return this.list().find(x=>x.id===id)},
   upsert(o){const a=this.list(),i=a.findIndex(x=>x.id===o.id);i<0?a.push(o):a[i]=o;return write(key,a)},
+  async upsertPersisted(o){if(!write(key,[...this.list().filter(x=>x.id!==o.id),o]))throw new Error('Could not save data in this browser.');return true},
   remove(id){return write(key,this.list().filter(x=>x.id!==id))},
   async removeAsync(id){if(!write(key,this.list().filter(x=>x.id!==id)))throw new Error('Could not save data in this browser.');return true}
 });

@@ -27,6 +27,13 @@ const entityRepo=(kind,table,key,toRow)=>({
   list:()=>extra[kind].slice(),
   get(id){return extra[kind].find(x=>x.id===id)},
   upsert(o){const i=extra[kind].findIndex(x=>x.id===o.id);i<0?extra[kind].push(o):extra[kind][i]=o;AD.sb.from(table).upsert(toRow(o)).then(({error})=>error&&fail(error));return true},
+  async upsertPersisted(o){
+    const {error}=await AD.sb.from(table).upsert(toRow(o));
+    if(error)throw error;
+    const i=extra[kind].findIndex(x=>x.id===o.id);
+    if(i<0)extra[kind].push(o);else extra[kind][i]=o;
+    return true;
+  },
   remove(id){extra[kind]=extra[kind].filter(x=>x.id!==id);AD.sb.from(table).delete().eq(key,id).then(({error})=>error&&fail(error));return true},
   async removePersisted(id){
     const item=extra[kind].find(x=>x.id===id);

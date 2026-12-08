@@ -404,30 +404,45 @@ function slideForm(slide,done){
 
 /* ---------- Website settings ---------- */
 function settingsPage(){
+  const platforms=['YouTube','Facebook','X','Instagram','TikTok','WhatsApp','Telegram','LinkedIn'];
   const current=AD.settings.get('social_links'),links=Array.isArray(current?.value)?current.value.map(x=>({...x})):[
-    {platform:'Facebook',url:'https://www.facebook.com/AnkhoDekh02'},
-    {platform:'YouTube',url:'https://youtube.com/@ankhodekhi'},
-    {platform:'X',url:'https://x.com/AnkhoDekhi'}
+    {platform:'Facebook',title:'Ankho Dekhi',url:'https://www.facebook.com/AnkhoDekh02'},
+    {platform:'YouTube',title:'Ankho Dekhi',url:'https://youtube.com/@ankhodekhi'},
+    {platform:'X',title:'Ankho Dekhi',url:'https://x.com/AnkhoDekhi'}
   ];
   const rows=h('div');
   const draw=()=>{
-    rows.replaceChildren(...links.map((item,i)=>h('div',{class:'row card'},
-      lab('social-platform-'+i,'Platform',h('input',{value:item.platform||'',maxlength:40,'aria-label':'Social platform',oninput:e=>item.platform=e.target.value})),
-      h('div',{},lab('social-url-'+i,'Profile URL',h('input',{type:'url',value:item.url||'',placeholder:'https://…','aria-label':'Social profile URL',oninput:e=>item.url=e.target.value})),
-        h('button',{class:'btn sm danger',type:'button',onclick:()=>{links.splice(i,1);draw()}},'Remove')))));
+    rows.replaceChildren(...links.map((item,i)=>{
+      const url=lab('social-url-'+i,'Profile URL',h('input',{type:'url',value:item.url||'',required:true,placeholder:'https://…','aria-label':'Social profile URL',oninput:e=>item.url=e.target.value}));
+      const customPlatform=!platforms.includes(item.platform);
+      const platformSelect=h('select',{value:customPlatform?'Other':item.platform,onchange:e=>{item.platform=e.target.value==='Other'?'':e.target.value;draw()}},
+        ...platforms.map(name=>h('option',{value:name,selected:item.platform===name},name)),
+        h('option',{value:'Other',selected:customPlatform},'Other'));
+      const platform=customPlatform
+        ?h('div',{},lab('social-platform-'+i,'Platform',platformSelect),lab('social-platform-other-'+i,'Platform name',h('input',{value:item.platform||'',maxlength:40,required:true,placeholder:'Enter platform name','aria-label':'Custom social platform name',oninput:e=>item.platform=e.target.value})))
+        :lab('social-platform-'+i,'Platform',platformSelect);
+      const title=lab('social-title-'+i,'Display title',h('input',{value:item.title||item.platform||'',maxlength:60,required:true,placeholder:'Ankho Dekhi Bihar','aria-label':'Social display title',oninput:e=>item.title=e.target.value}));
+      const remove=h('button',{class:'btn sm danger',type:'button',onclick:()=>{links.splice(i,1);draw()}},'Remove');
+      return h('div',{class:'social-setting-row card'},
+        h('div',{class:'social-url-row'},url,remove),
+        h('div',{class:'row'},platform,title));
+    }));
   };
   draw();
   const error=h('div',{class:'err',role:'alert'});
-  return h('form',{onsubmit:e=>{
+  return h('form',{onsubmit:async e=>{
     e.preventDefault();error.textContent='';
-    const cleaned=links.map(x=>({platform:(x.platform||'').trim(),url:(x.url||'').trim()}));
+    const cleaned=links.map(x=>({platform:(x.platform||'').trim(),title:(x.title||'').trim(),url:(x.url||'').trim()}));
     for(const item of cleaned){let u;try{u=new URL(item.url)}catch{error.textContent='Enter a valid social profile URL.';return}
-      if(!item.platform||u.protocol!=='https:'){error.textContent='Each link needs a platform name and an HTTPS URL.';return}}
-    saved(AD.settings.upsert({id:'social_links',key:'social_links',value:cleaned}));
+      if(!item.platform||!item.title||u.protocol!=='https:'){error.textContent='Each link needs a platform, display title and HTTPS URL.';return}}
+    try{
+      await AD.settings.upsertPersisted({id:'social_links',key:'social_links',value:cleaned});
+      saved(true);
+    }catch(saveError){error.textContent='Could not save social links: '+(saveError.message||saveError)}
   }},
-    h('div',{class:'head'},h('div',{},h('h1',{},'Website settings'),h('p',{},'Add or remove social media profile links. Valid HTTPS links appear in the public footer.'))),
+    h('div',{class:'head'},h('div',{},h('h1',{},'Website settings'),h('p',{},'Manage each social profile’s URL, platform and title shown on the website.'))),
     h('div',{class:'card'},h('h2',{},'Social links'),rows,
-      h('div',{class:'ops'},h('button',{class:'btn',type:'button',onclick:()=>{links.push({platform:'',url:''});draw()}},'Add social link')),
+      h('div',{class:'ops'},h('button',{class:'btn',type:'button',onclick:()=>{links.push({platform:'',title:'',url:''});draw()}},'Add social link')),
       error,h('button',{class:'btn red',type:'submit',style:'margin-top:12px'},'Save social links')));
 }
 async function accountsPage(){

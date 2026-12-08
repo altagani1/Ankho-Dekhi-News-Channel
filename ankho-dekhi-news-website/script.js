@@ -16,16 +16,25 @@
  };
  const applySocialLinks=()=>{
    const setting=window.AD?.settings?.get('social_links');if(!Array.isArray(setting?.value))return;
-   const icons={youtube:'▶',facebook:'f',x:'𝕏',instagram:'◎',tiktok:'♪'};
+   const icons={youtube:'youtube',facebook:'facebook',x:'x',twitter:'x',instagram:'instagram',tiktok:'tiktok',whatsapp:'whatsapp',telegram:'telegram',linkedin:'linkedin'};
    document.querySelectorAll('.social-links').forEach(box=>{
      box.replaceChildren(...setting.value.flatMap(item=>{
        if(!item||typeof item.platform!=='string'||typeof item.url!=='string')return[];
        let url;try{url=new URL(item.url)}catch{return[]}
        if(url.protocol!=='https:')return[];
-       const label=item.platform.trim();if(!label)return[];
-       const link=document.createElement('a');link.className='social-link';link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
-       const key=label.toLowerCase().replace(/[^a-z]/g,'');link.append(document.createTextNode((icons[key]||'↗')+' '));
-       const text=document.createElement('span');text.textContent=label;link.append(text);return[link];
+       const label=item.platform.trim(),title=typeof item.title==='string'&&item.title.trim()?item.title.trim():label;
+       if(!label)return[];
+       const key=label.toLowerCase().replace(/[^a-z]/g,'');
+       const icon=icons[key]||Object.keys(icons).filter(name=>name.length>1).find(name=>key.includes(name));
+       const link=document.createElement('a');link.className='social-link '+(icon?'social-'+icon:'social-custom');link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';
+       const mark=document.createElement('span');mark.className='social-icon';
+       if(icon){const image=document.createElement('img');image.src='assets/social-icons/'+icon+'.svg';image.alt='';image.onerror=()=>{mark.textContent=label.slice(0,1).toUpperCase()};mark.append(image)}
+       else{mark.textContent='↗';mark.setAttribute('aria-hidden','true')}
+       const copy=document.createElement('span');copy.className='social-copy';
+       const platform=document.createElement('small');platform.textContent=label;
+       const heading=document.createElement('strong');heading.textContent=title;
+       const arrow=document.createElement('span');arrow.className='social-arrow';arrow.textContent='↗';arrow.setAttribute('aria-hidden','true');
+       copy.append(platform,heading);link.append(mark,copy,arrow);return[link];
      }));
    });
  };
